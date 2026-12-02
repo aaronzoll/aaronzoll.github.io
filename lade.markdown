@@ -924,17 +924,17 @@ augmented by topics from linear algebra and the use of computer software (primar
             <img src="/assets/LADE/thumbnails/Lecture_36.png" alt="Lecture 36 slides" onerror="this.remove()">
           </div>
           <span class="lecture-label">Lecture 36</span>
-          <span class="lecture-title">Topic TBD</span>
+          <span class="lecture-title">Introduction to Dynamical Systems, the Matrix Exponential</span>
         </a>
 
-        <div class="lecture-card lecture-card--pending">
+        <a class="lecture-card" href = "https://docs.google.com/presentation/d/1MOmNI2Eb3uiIMY7ybcI2m2yAhbbFK8MkbbJsWMG6woE/edit?usp=sharing" target = "_blank">
           <div class="lecture-thumb">
             <span class="lecture-thumb-fallback">Lecture 37</span>
             <img src="/assets/LADE/thumbnails/Lecture_37.png" alt="Lecture 37 slides" onerror="this.remove()">
           </div>
           <span class="lecture-label">Lecture 37</span>
-          <span class="lecture-title">Topic TBD</span>
-        </div>
+          <span class="lecture-title">Computation and Application of the Matrix Exponential</span>
+        </a>
 
         <div class="lecture-card lecture-card--pending">
           <div class="lecture-thumb">
