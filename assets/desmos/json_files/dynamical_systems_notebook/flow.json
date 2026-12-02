@@ -381,7 +381,23 @@
     "id": "1062",
     "folderId": "6",
     "color": "#000000",
-    "latex": "M_{max}=\\max\\left(M_{ag}\\right)",
+    "latex": "M_{max}=\\max\\left(M_{ag}\\left\\{\\left|n_{x}-x_{c}\\right|\\le h_{X}:\\left\\{\\left|n_{y}-y_{c}\\right|\\le h_{Y}:1,0\\right\\},0\\right\\}\\right)",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "hX",
+    "folderId": "6",
+    "color": "#000000",
+    "latex": "h_{X}=5",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "hY",
+    "folderId": "6",
+    "color": "#000000",
+    "latex": "h_{Y}=5",
     "hidden": true
    },
    {

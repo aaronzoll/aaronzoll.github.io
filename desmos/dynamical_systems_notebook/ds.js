@@ -320,9 +320,13 @@
   }
   function fieldFit(calc) {
     calc._dsOnFit = function (hx, hy) {
-      var d = 2 * hy / 16, n = Math.min(45, Math.ceil(2 * Math.max(hx, hy) / d) + 1);
+      // The grid reaches 2x past the view in each direction, so zooming out
+      // still shows the field. Colors are scaled by the arrows in view.
+      var d = 2 * hy / 16, n = Math.min(81, Math.ceil(4 * Math.max(hx, hy) / d) + 1);
       setVar(calc, '1053', 'd_{x}', d);
       setVar(calc, '1052', 'N_{x}', n);
+      setVar(calc, 'hX', 'h_{X}', hx);
+      setVar(calc, 'hY', 'h_{Y}', hy);
     };
   }
   function flowGraph(calc) {

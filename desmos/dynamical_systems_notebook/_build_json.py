@@ -64,7 +64,13 @@ for e in src['expressions']['list']:
         e['latex'] = 't_{field}=0'
     elif e['id'] == '1033':            # flow line
         e['lineWidth'] = '5'
+    elif e['id'] == '1062':            # the grid runs past the view; color by the visible arrows only
+        e['latex'] = ('M_{max}=\\max\\left(M_{ag}\\left\\{\\left|n_{x}-x_{c}\\right|\\le h_{X}:'
+                      '\\left\\{\\left|n_{y}-y_{c}\\right|\\le h_{Y}:1,0\\right\\},0\\right\\}\\right)')
     items.append(e)
+    if e['id'] == '1062':              # half-width and half-height of the view (set by the page)
+        items.append(ex('h_{X}=5', 'hX', '6'))
+        items.append(ex('h_{Y}=5', 'hY', '6'))
     if e['id'] == '1008':              # after y_0: matrix entries and the draggable IC
         for name, val in (('a', 0), ('b', -2), ('c', 0.5), ('d', 0)):
             items.append(ex('%s=%s' % (name, val), name, '2'))
