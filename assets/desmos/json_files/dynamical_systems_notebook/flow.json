@@ -612,10 +612,26 @@
    },
    {
     "type": "expression",
+    "id": "Sp",
+    "folderId": "now",
+    "color": "#000000",
+    "latex": "S_{p}=\\operatorname{distance}\\left(F_{n},\\left(0,0\\right)\\right)",
+    "hidden": true
+   },
+   {
+    "type": "expression",
     "id": "Vn",
     "folderId": "now",
     "color": "#000000",
-    "latex": "V_{n}=F_{n}\\min\\left(1,\\frac{c_{ap}}{\\operatorname{distance}\\left(F_{n},\\left(0,0\\right)\\right)}\\right)",
+    "latex": "V_{n}=c_{ap}\\frac{F_{n}}{S_{p}}",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Cv",
+    "folderId": "now",
+    "color": "#000000",
+    "latex": "C_{v}=\\operatorname{hsv}\\left(213,0.6,1-0.5\\min\\left(1,\\frac{S_{p}}{M_{max}}\\right)\\right)",
     "hidden": true
    },
    {
@@ -624,11 +640,12 @@
     "folderId": "now",
     "color": "#3f6a9e",
     "latex": "P_{n}+tV_{n}",
-    "lineWidth": "4",
+    "lineWidth": "5",
     "parametricDomain": {
      "min": "0",
      "max": "1"
-    }
+    },
+    "colorLatex": "C_{v}"
    },
    {
     "type": "expression",
@@ -636,11 +653,12 @@
     "folderId": "now",
     "color": "#3f6a9e",
     "latex": "\\left(P_{n}+V_{n}\\right)+t\\left(\\left(P_{n}+V_{n}\\right)-L_{head}\\operatorname{distance}\\left(V_{n},\\left(0,0\\right)\\right)R_{ot}\\left(\\frac{V_{n}}{\\operatorname{distance}\\left(V_{n},\\left(0,0\\right)\\right)},a_{ngle}\\right)-\\left(P_{n}+V_{n}\\right)\\right)",
-    "lineWidth": "4",
+    "lineWidth": "5",
     "parametricDomain": {
      "min": "0",
      "max": "1"
-    }
+    },
+    "colorLatex": "C_{v}"
    },
    {
     "type": "expression",
@@ -648,11 +666,12 @@
     "folderId": "now",
     "color": "#3f6a9e",
     "latex": "\\left(P_{n}+V_{n}\\right)+t\\left(\\left(P_{n}+V_{n}\\right)-L_{head}\\operatorname{distance}\\left(V_{n},\\left(0,0\\right)\\right)R_{ot}\\left(\\frac{V_{n}}{\\operatorname{distance}\\left(V_{n},\\left(0,0\\right)\\right)},-a_{ngle}\\right)-\\left(P_{n}+V_{n}\\right)\\right)",
-    "lineWidth": "4",
+    "lineWidth": "5",
     "parametricDomain": {
      "min": "0",
      "max": "1"
-    }
+    },
+    "colorLatex": "C_{v}"
    },
    {
     "type": "expression",
@@ -1263,58 +1282,6 @@
     "pointStyle": "OPEN",
     "pointSize": "13",
     "dragMode": "NONE"
-   },
-   {
-    "type": "expression",
-    "id": "F0",
-    "folderId": "ps",
-    "color": "#000000",
-    "latex": "F_{0}=F\\left(\\left(x_{0},y_{0}\\right),0\\right)",
-    "hidden": true
-   },
-   {
-    "type": "expression",
-    "id": "V0",
-    "folderId": "ps",
-    "color": "#000000",
-    "latex": "V_{0}=F_{0}\\min\\left(1,\\frac{c_{ap}}{\\operatorname{distance}\\left(F_{0},\\left(0,0\\right)\\right)}\\right)",
-    "hidden": true
-   },
-   {
-    "type": "expression",
-    "id": "v0_s",
-    "folderId": "ps",
-    "color": "#3f6a9e",
-    "latex": "\\left(x_{0},y_{0}\\right)+tV_{0}",
-    "lineWidth": "4",
-    "parametricDomain": {
-     "min": "0",
-     "max": "1"
-    }
-   },
-   {
-    "type": "expression",
-    "id": "v0_h1",
-    "folderId": "ps",
-    "color": "#3f6a9e",
-    "latex": "\\left(\\left(x_{0},y_{0}\\right)+V_{0}\\right)+t\\left(\\left(\\left(x_{0},y_{0}\\right)+V_{0}\\right)-L_{head}\\operatorname{distance}\\left(V_{0},\\left(0,0\\right)\\right)R_{ot}\\left(\\frac{V_{0}}{\\operatorname{distance}\\left(V_{0},\\left(0,0\\right)\\right)},a_{ngle}\\right)-\\left(\\left(x_{0},y_{0}\\right)+V_{0}\\right)\\right)",
-    "lineWidth": "4",
-    "parametricDomain": {
-     "min": "0",
-     "max": "1"
-    }
-   },
-   {
-    "type": "expression",
-    "id": "v0_h2",
-    "folderId": "ps",
-    "color": "#3f6a9e",
-    "latex": "\\left(\\left(x_{0},y_{0}\\right)+V_{0}\\right)+t\\left(\\left(\\left(x_{0},y_{0}\\right)+V_{0}\\right)-L_{head}\\operatorname{distance}\\left(V_{0},\\left(0,0\\right)\\right)R_{ot}\\left(\\frac{V_{0}}{\\operatorname{distance}\\left(V_{0},\\left(0,0\\right)\\right)},-a_{ngle}\\right)-\\left(\\left(x_{0},y_{0}\\right)+V_{0}\\right)\\right)",
-    "lineWidth": "4",
-    "parametricDomain": {
-     "min": "0",
-     "max": "1"
-    }
    },
    {
     "type": "folder",

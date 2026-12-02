@@ -85,13 +85,21 @@ for e in items:
 
 items.append({'type': 'folder', 'id': 'now', 'title': 'Point at time tau', 'collapsed': True})
 items.append(ex('T_{n}=0', 'tau', 'now'))
-items.append(ex('c_{ap}=1', 'cap', 'now'))   # longest arrow drawn; longer ones are shortened
+items.append(ex('c_{ap}=1', 'cap', 'now'))   # length of the velocity arrow (set by the page)
 items.append(ex('P_{n}=Z\\left[\\operatorname{round}\\left(\\frac{T_{n}}{g}\\right)+1\\right]', 'Pn', 'now'))
 items.append(ex('X_{n}=P_{n}.x', 'Xn', 'now'))
 items.append(ex('Y_{n}=P_{n}.y', 'Yn', 'now'))
 items.append(ex('F_{n}=F\\left(P_{n},0\\right)', 'Fn', 'now'))
-items.append(ex('V_{n}=F_{n}\\min\\left(1,\\frac{c_{ap}}{\\operatorname{distance}\\left(F_{n},\\left(0,0\\right)\\right)}\\right)', 'Vn', 'now'))
-items.extend(arrow_from('P_{n}', 'V_{n}', 'vel', 'now', VEL, width='4'))
+# As in Figure 1: one fixed-length arrow along the velocity, its shade showing
+# the speed (HSV value from 1 at rest down to 0.5 at the fastest visible field
+# arrow).
+items.append(ex('S_{p}=\\operatorname{distance}\\left(F_{n},\\left(0,0\\right)\\right)', 'Sp', 'now'))
+items.append(ex('V_{n}=c_{ap}\\frac{F_{n}}{S_{p}}', 'Vn', 'now'))
+items.append(ex('C_{v}=\\operatorname{hsv}\\left(%s,%s,1-0.5\\min\\left(1,\\frac{S_{p}}{M_{max}}\\right)\\right)' % (VEL_H, VEL_S),
+                'Cv', 'now'))
+for e in arrow_from('P_{n}', 'V_{n}', 'vel', 'now', VEL, width='5'):
+    e['colorLatex'] = 'C_{v}'
+    items.append(e)
 items.append(ex('P_{n}', 'pn', 'now', ORANGE, pointSize='12', dragMode='NONE'))
 
 items.append({'type': 'folder', 'id': 'ps', 'title': 'Partial sums of e^{At}x_0', 'collapsed': True, 'hidden': True})
@@ -120,10 +128,6 @@ for k in range(FADE):
                     lineWidth='4', lineOpacity='%.3f' % fade(min(1, 2 * k / (FADE - 1))),
                     parametricDomain={'min': '0', 'max': '1'}))
 items.append(ex('S_{N}\\left(T_{n}\\right)', 'snp', 'ps', ORANGE, pointStyle='OPEN', pointSize='13', dragMode='NONE'))
-# The velocity at x_0: S_1 is exactly the line along this arrow.
-items.append(ex('F_{0}=F\\left(\\left(x_{0},y_{0}\\right),0\\right)', 'F0', 'ps'))
-items.append(ex('V_{0}=F_{0}\\min\\left(1,\\frac{c_{ap}}{\\operatorname{distance}\\left(F_{0},\\left(0,0\\right)\\right)}\\right)', 'V0', 'ps'))
-items.extend(arrow_from('\\left(x_{0},y_{0}\\right)', 'V_{0}', 'v0', 'ps', VEL, width='4'))
 
 # Eigenlines, shown only in the stability figure (the page sets U_1, U_2).
 items.append({'type': 'folder', 'id': 'eig', 'title': 'Eigenlines', 'collapsed': True, 'hidden': True})
@@ -145,7 +149,7 @@ def only_draw(items, keep):
                 e['hidden'] = True
 
 
-only_draw(items, {'1072', '1073', '1074', '1033', 'ic', 'vel', 'pn', 'snc', 'snp', 'v0', 'eig1', 'eig2'})
+only_draw(items, {'1072', '1073', '1074', '1033', 'ic', 'vel', 'pn', 'snc', 'snp', 'eig1', 'eig2'})
 
 graph = dict(src['graph'])
 graph.update(showGrid=False, xAxisNumbers=False, yAxisNumbers=False)

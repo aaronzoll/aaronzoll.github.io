@@ -264,9 +264,10 @@
     { name: 'Nilpotent', A: [[0, 3], [0, 0]], x0: [-3, 1], T: 2, view: { cx: 0, cy: 0, h: 3.2, w: 4.5 },
       E: [[[[1, T.one]], [[3, T.t]]], [[], [[1, T.one]]]],
       how: 'A^2 = O, \\text{ so } e^{At} = I + At' },
-    { name: 'Diagonalizable', A: [[0, 2], [-1, 3]], x0: [1.5, 0.5], T: 1.2, view: { cx: 0, cy: 0, h: 4, w: 5 },
-      E: [[[[2, T.e(1)], [-1, T.e(2)]], [[-2, T.e(1)], [2, T.e(2)]]],
-          [[[1, T.e(1)], [-1, T.e(2)]], [[-1, T.e(1)], [2, T.e(2)]]]],
+    // Eigenvalues 1 and -1, eigenvectors (2, 1) and (1, 1): a saddle.
+    { name: 'Diagonalizable', A: [[3, -4], [2, -3]], x0: [2.8, 2.9], T: 3.5, view: { cx: 0, cy: 0, h: 4, w: 5 },
+      E: [[[[2, T.e(1)], [-1, T.e(-1)]], [[-2, T.e(1)], [2, T.e(-1)]]],
+          [[[1, T.e(1)], [-1, T.e(-1)]], [[-1, T.e(1)], [2, T.e(-1)]]]],
       how: 'A = SDS^{-1}, \\text{ so } e^{At} = Se^{Dt}S^{-1}' },
     { name: 'Triangular', A: [[2, 3], [0, 2]], x0: [-2, 0.4], T: 1, view: { cx: 0, cy: 0, h: 4, w: 5 },
       E: [[[[1, T.e(2)]], [[3, T.te(2)]]], [[], [[1, T.e(2)]]]],
@@ -385,8 +386,7 @@
   window.dsFig3 = function (calc) {
     flowGraph(calc);
     show(calc, 'ps', true);
-    ['vel_s', 'vel_h1', 'vel_h2'].forEach(function (id) { show(calc, id, false); });
-    var S = { s: LINEAR[0], N: 1, tau: 0 };
+    var S = { s: LINEAR[0], N: 0, tau: 0 };
     // Twice each system's usual time, to see where the partial sums give out.
     var PARTIAL = LINEAR.filter(function (s) { return s.name !== 'Triangular'; }).map(function (s) {
       return Object.assign({}, s, { T: 2 * s.T });
@@ -424,15 +424,14 @@
         ['ds3-calc-sum', '\\[' + SN + ' = \\sum_{k=0}^{' + N + '} \\frac{t^k}{k!}A^k\\mathbf{x}_0 = ' + terms.join(' + ') +
           (N > shown ? ' + \\cdots' : '') + '\\]'],
         ['ds3-calc-err', '\\[t = ' + dec(S.tau) + ': \\qquad ' + SN + ' = ' + colored(C.orange, vec(sum)) + ', \\qquad ' +
-          colored(C.green, '\\mathbf{x}(t)') + ' = ' + colored(C.green, vec(x)) +
-          ', \\qquad \\text{distance } ' + round(Math.hypot(sum[0] - x[0], sum[1] - x[1]), 4) + '\\]']
+          colored(C.green, '\\mathbf{x}(t)') + ' = ' + colored(C.green, vec(x)) + '\\]']
       ]);
     });
 
     watch(calc, ['x_{0}', 'y_{0}'], render);
     examples('ds3-presets', PARTIAL, function (s) { return s.name + ' ' + smallMtx(s.A); }, function (i) { load(PARTIAL[i]); });
     load(PARTIAL[0]);
-    nSlider.set(1);
+    nSlider.set(0);
   };
 
   // ════════════════════════════════════════════════════════════════════════
@@ -452,7 +451,7 @@
     { group: 'Complex eigenvalues', name: 'Negative real part', A: [[-0.25, -2], [0.5, -0.25]] },
     { group: 'Complex eigenvalues', name: 'Zero real part', A: [[0, -2], [0.5, 0]] },
     { group: 'Complex eigenvalues', name: 'Positive real part', A: [[0.25, -2], [0.5, 0.25]] },
-    { group: 'Your own', name: 'Choose the eigenvalues', A: null }
+    { group: 'Custom', name: 'Custom eigenvalues', A: null }
   ];
 
   // Eigen-data of a real 2x2 matrix: p +- sqrt(q), with q < 0 meaning complex.
@@ -471,6 +470,18 @@
     var n = Math.hypot(v[0], v[1]);
     return [v[0] / n, v[1] / n];
   }
+  // e^{At} for a real 2x2 A: e^{pt}(C(t) I + S(t)(A - pI)), with p +- sqrt(q)
+  // the eigenvalues, C = cosh, cos or 1 and S = sinh/m, sin/m or t.
+  function expAt(A, t) {
+    var e = eigen2(A), C, Sn;
+    if (e.q > 0) { C = Math.cosh(e.m * t); Sn = Math.sinh(e.m * t) / e.m; }
+    else if (e.q < 0) { C = Math.cos(e.m * t); Sn = Math.sin(e.m * t) / e.m; }
+    else { C = 1; Sn = t; }
+    var f = Math.exp(e.p * t);
+    return [[f * (C + Sn * (A[0][0] - e.p)), f * Sn * A[0][1]],
+            [f * Sn * A[1][0], f * (C + Sn * (A[1][1] - e.p))]];
+  }
+
   // Starting points: far out when solutions come in, near the origin when they
   // run off (so there is something to watch before they leave the picture).
   var VIEW4 = { cx: 0, cy: 0, h: 3, w: 4 }, T4 = 12;
@@ -556,9 +567,43 @@
       time.set(0);
     }
 
+    // Burst: scatter a cloud of points, let each follow e^{At}x for a few
+    // seconds, then fade them out. Near the origin when solutions run off,
+    // across the whole view otherwise.
+    var BURST_N = 90, BURST_MS = 4000, run = 0;
+    function burst() {
+      var A = matrix(), e = eigen2(A), hi = e.q < 0 ? e.p : e.p + e.m;
+      var Tb = hi > 1e-9 ? 4 / hi : hi < -1e-9 ? 3 / -hi : (e.q < 0 ? 2 * Math.PI / e.m : 6);
+      Tb = Math.min(Tb, 15);
+      var b = calc.graphpaperBounds.mathCoordinates, pts = [];
+      for (var i = 0; i < BURST_N; i++) {
+        if (hi > 1e-9) {
+          var r = 0.6 * Math.sqrt(Math.random()), th = 2 * Math.PI * Math.random();
+          pts.push([r * Math.cos(th), r * Math.sin(th)]);
+        } else {
+          pts.push([0.95 * (b.left + (b.right - b.left) * Math.random()),
+                    0.95 * (b.bottom + (b.top - b.bottom) * Math.random())]);
+        }
+      }
+      var me = ++run, t0 = performance.now();
+      (function frame(now) {
+        if (me !== run) { return; }
+        var u = Math.min(1, (now - t0) / BURST_MS), E = expAt(matrix(), u * Tb);
+        var at = pts.map(function (p) { var q = mulv(E, p); return '\\left(' + num(q[0]) + ',' + num(q[1]) + '\\right)'; });
+        calc.setExpression({
+          id: 'burst', latex: '\\left[' + at.join(',') + '\\right]', color: C.orange,
+          pointSize: '9', pointOpacity: num(u < 0.75 ? 0.9 : 0.9 * (1 - u) / 0.25), dragMode: 'NONE'
+        });
+        if (u < 1) { requestAnimationFrame(frame); } else { calc.removeExpression({ id: 'burst' }); }
+      })(t0);
+    }
+    function stopBurst() { run++; calc.removeExpression({ id: 'burst' }); }
+    document.getElementById('ds4-burst').addEventListener('click', burst);
+
     pick.addEventListener('change', function () {
       S.k = +pick.value;
       own.hidden = !!STABILITY[S.k].A;
+      stopBurst();
       pickExample();
     });
     time.range(0, T4, 0.01);
