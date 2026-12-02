@@ -1,0 +1,236 @@
+{
+ "version": 11,
+ "randomSeed": "0",
+ "graph": {
+  "viewport": {
+   "xmin": -3.2,
+   "xmax": 3.2,
+   "ymin": -2.2,
+   "ymax": 2.2
+  },
+  "showGrid": false,
+  "xAxisNumbers": false,
+  "yAxisNumbers": false,
+  "__v12ViewportLatexStash": {
+   "xmin": "-3.2",
+   "xmax": "3.2",
+   "ymin": "-2.2",
+   "ymax": "2.2"
+  }
+ },
+ "expressions": {
+  "list": [
+   {
+    "type": "folder",
+    "id": "curve",
+    "title": "Curve",
+    "collapsed": true
+   },
+   {
+    "type": "expression",
+    "id": "Xc",
+    "folderId": "curve",
+    "color": "#000000",
+    "latex": "X_{c}\\left(s\\right)=2\\cos s",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Yc",
+    "folderId": "curve",
+    "color": "#000000",
+    "latex": "Y_{c}\\left(s\\right)=\\sin s",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Xd",
+    "folderId": "curve",
+    "color": "#000000",
+    "latex": "X_{d}\\left(s\\right)=-2\\sin s",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Yd",
+    "folderId": "curve",
+    "color": "#000000",
+    "latex": "Y_{d}\\left(s\\right)=\\cos s",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Tm",
+    "folderId": "curve",
+    "color": "#000000",
+    "latex": "T_{m}=2\\pi",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "tau",
+    "folderId": "curve",
+    "color": "#000000",
+    "latex": "T_{n}=1",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "full",
+    "folderId": "curve",
+    "color": "#000000",
+    "latex": "\\left(X_{c}\\left(t\\right),Y_{c}\\left(t\\right)\\right)",
+    "lineStyle": "DASHED",
+    "lineWidth": "2",
+    "lineOpacity": "0.35",
+    "parametricDomain": {
+     "min": "0",
+     "max": "T_{m}"
+    }
+   },
+   {
+    "type": "expression",
+    "id": "trace",
+    "folderId": "curve",
+    "color": "#388c46",
+    "latex": "\\left(X_{c}\\left(t\\right),Y_{c}\\left(t\\right)\\right)",
+    "lineWidth": "5",
+    "parametricDomain": {
+     "min": "0",
+     "max": "T_{n}"
+    }
+   },
+   {
+    "type": "folder",
+    "id": "pt",
+    "title": "Point and velocity",
+    "collapsed": true
+   },
+   {
+    "type": "expression",
+    "id": "rot",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "R_{ot}\\left(u,a\\right)=\\left(u.x\\cos\\left(a\\right)-u.y\\sin\\left(a\\right),u.x\\sin\\left(a\\right)+u.y\\cos\\left(a\\right)\\right)",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "ang",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "a_{ngle}=\\frac{\\pi}{7}",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "lh",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "L_{head}=0.3",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Pn",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "P_{n}=\\left(X_{c}\\left(T_{n}\\right),Y_{c}\\left(T_{n}\\right)\\right)",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Vn",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "V_{n}=\\left(X_{d}\\left(T_{n}\\right),Y_{d}\\left(T_{n}\\right)\\right)",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Sp",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "S_{p}=\\operatorname{distance}\\left(V_{n},\\left(0,0\\right)\\right)",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Wn",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "W_{n}=0.7\\frac{V_{n}}{S_{p}}",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "Cv",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "C_{v}=\\operatorname{hsv}\\left(213,0.6,1-0.5\\min\\left(1,\\frac{S_{p}}{4}\\right)\\right)",
+    "hidden": true
+   },
+   {
+    "type": "expression",
+    "id": "vel_s",
+    "folderId": "pt",
+    "color": "#3f6a9e",
+    "latex": "P_{n}+tW_{n}",
+    "lineWidth": "5",
+    "parametricDomain": {
+     "min": "0",
+     "max": "1"
+    },
+    "colorLatex": "C_{v}"
+   },
+   {
+    "type": "expression",
+    "id": "vel_h1",
+    "folderId": "pt",
+    "color": "#3f6a9e",
+    "latex": "\\left(P_{n}+W_{n}\\right)+t\\left(\\left(P_{n}+W_{n}\\right)-L_{head}\\operatorname{distance}\\left(W_{n},\\left(0,0\\right)\\right)R_{ot}\\left(\\frac{W_{n}}{\\operatorname{distance}\\left(W_{n},\\left(0,0\\right)\\right)},a_{ngle}\\right)-\\left(P_{n}+W_{n}\\right)\\right)",
+    "lineWidth": "5",
+    "parametricDomain": {
+     "min": "0",
+     "max": "1"
+    },
+    "colorLatex": "C_{v}"
+   },
+   {
+    "type": "expression",
+    "id": "vel_h2",
+    "folderId": "pt",
+    "color": "#3f6a9e",
+    "latex": "\\left(P_{n}+W_{n}\\right)+t\\left(\\left(P_{n}+W_{n}\\right)-L_{head}\\operatorname{distance}\\left(W_{n},\\left(0,0\\right)\\right)R_{ot}\\left(\\frac{W_{n}}{\\operatorname{distance}\\left(W_{n},\\left(0,0\\right)\\right)},-a_{ngle}\\right)-\\left(P_{n}+W_{n}\\right)\\right)",
+    "lineWidth": "5",
+    "parametricDomain": {
+     "min": "0",
+     "max": "1"
+    },
+    "colorLatex": "C_{v}"
+   },
+   {
+    "type": "expression",
+    "id": "p0",
+    "folderId": "pt",
+    "color": "#000000",
+    "latex": "\\left(X_{c}\\left(0\\right),Y_{c}\\left(0\\right)\\right)",
+    "pointSize": "11",
+    "dragMode": "NONE",
+    "showLabel": true,
+    "label": "`t = 0`",
+    "labelOrientation": "right",
+    "labelSize": "1.2"
+   },
+   {
+    "type": "expression",
+    "id": "pn",
+    "folderId": "pt",
+    "color": "#fa7e19",
+    "latex": "P_{n}",
+    "pointSize": "12",
+    "dragMode": "NONE"
+   }
+  ]
+ }
+}

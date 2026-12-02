@@ -1,0 +1,714 @@
+{
+  "version": 11,
+  "randomSeed": "dynsys",
+  "graph": {
+    "viewport": {
+      "xmin": -6.5,
+      "ymin": -3.959507042253521,
+      "xmax": 6.5,
+      "ymax": 3.959507042253521
+    },
+    "showGrid": false,
+    "__v12ViewportLatexStash": {
+      "xmin": "-6.5",
+      "xmax": "6.5",
+      "ymin": "-3.959507042253521",
+      "ymax": "3.959507042253521"
+    }
+  },
+  "expressions": {
+    "list": [
+      {
+        "type": "folder",
+        "id": "2",
+        "title": "System"
+      },
+      {
+        "type": "expression",
+        "id": "1002",
+        "folderId": "2",
+        "color": "#2d70b3",
+        "latex": "f_{1}\\left(x,y,t\\right)=y"
+      },
+      {
+        "type": "expression",
+        "id": "1003",
+        "folderId": "2",
+        "color": "#c74440",
+        "latex": "f_{2}\\left(x,y,t\\right)=-\\sin\\left(x\\right)-0.25y"
+      },
+      {
+        "type": "expression",
+        "id": "1004",
+        "folderId": "2",
+        "color": "#000000",
+        "latex": "F\\left(p,s\\right)=\\left(f_{1}\\left(p.x,p.y,s\\right),f_{2}\\left(p.x,p.y,s\\right)\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1005",
+        "folderId": "2",
+        "color": "#000000",
+        "latex": "t_{0}=0",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "step": "0.1"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1006",
+        "folderId": "2",
+        "color": "#000000",
+        "latex": "t_{N}=2.3",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "t_{0}",
+          "step": "0.1"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1007",
+        "folderId": "2",
+        "color": "#000000",
+        "latex": "x_{0}=-1.8",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "-6",
+          "max": "6",
+          "step": "0.1"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1008",
+        "folderId": "2",
+        "color": "#000000",
+        "latex": "y_{0}=1.4",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "-6",
+          "max": "6",
+          "step": "0.1"
+        }
+      },
+      {
+        "type": "folder",
+        "id": "3",
+        "title": "Euler's Method",
+        "inFrontOfEverything": true,
+        "collapsed": true
+      },
+      {
+        "type": "expression",
+        "id": "1010",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "N=\\operatorname{floor}\\left(\\frac{t_{N}}{h}+10^{-9}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1011",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "h_{s}=0.15",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "0.01",
+          "max": "0.5",
+          "step": "0.01"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1012",
+        "folderId": "3",
+        "color": "#c74440",
+        "latex": "h=\\min\\left(h_{s},t_{N}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1013",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "S\\left(p,s\\right)=p+hF\\left(p,s\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1014",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "U\\left(0\\right)=\\left(x_{0},y_{0}\\right)",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1015",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "U\\left(j\\right)=S\\left(U\\left(j-1\\right),\\ \\left(j-1\\right)h\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1016",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "E=\\left[U\\left(j\\right)\\ \\operatorname{for}\\ j=\\left[0,...,N\\right]\\right]",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1017",
+        "folderId": "3",
+        "color": "#2d70b3",
+        "latex": "E",
+        "lines": true,
+        "lineOpacity": "0.7",
+        "pointSize": "0",
+        "movablePointSize": "0",
+        "lineWidth": "6"
+      },
+      {
+        "type": "expression",
+        "id": "1018",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "E",
+        "pointStyle": "OPEN",
+        "pointSize": "12",
+        "movablePointSize": "12"
+      },
+      {
+        "type": "expression",
+        "id": "1019",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "t_{E}=h\\cdot\\left[0,...,N\\right]"
+      },
+      {
+        "type": "expression",
+        "id": "1020",
+        "folderId": "3",
+        "color": "#000000",
+        "latex": "\\left(x_{0},y_{0}\\right)",
+        "dragMode": "XY",
+        "pointSize": "15",
+        "movablePointSize": "15"
+      },
+      {
+        "type": "folder",
+        "id": "4",
+        "title": "True solution (RK4)",
+        "inFrontOfEverything": true
+      },
+      {
+        "type": "expression",
+        "id": "1022",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "r_{ef}=\\operatorname{ceil}\\left(\\frac{200}{N}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1023",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "M=500",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "0",
+          "max": "500"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1024",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "g=0.012",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "0",
+          "max": "0.1"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1025",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "K_{1}\\left(p,s\\right)=F\\left(p,s\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1026",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "K_{2}\\left(p,s\\right)=F\\left(p+\\frac{g}{2}K_{1}\\left(p,s\\right),s+\\frac{g}{2}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1027",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "K_{3}\\left(p,s\\right)=F\\left(p+\\frac{g}{2}K_{2}\\left(p,s\\right),s+\\frac{g}{2}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1028",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "K_{4}\\left(p,s\\right)=F\\left(p+gK_{3}\\left(p,s\\right),s+g\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1029",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "T\\left(p,s\\right)=p+\\frac{g}{6}\\left(K_{1}\\left(p,s\\right)+2K_{2}\\left(p,s\\right)+2K_{3}\\left(p,s\\right)+K_{4}\\left(p,s\\right)\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1030",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "V\\left(0\\right)=\\left(x_{0},y_{0}\\right)",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1031",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "V\\left(j\\right)=T\\left(V\\left(j-1\\right),t_{0}+\\left(j-1\\right)g\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1032",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "Z=\\left[V\\left(j\\right)\\ \\operatorname{for}\\ j=\\left[0,...,M\\right]\\right]",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1033",
+        "folderId": "4",
+        "color": "#388c46",
+        "latex": "Z",
+        "lines": true,
+        "lineOpacity": "0.85",
+        "pointOpacity": "1",
+        "pointSize": "0",
+        "movablePointSize": "0",
+        "lineWidth": "7"
+      },
+      {
+        "type": "expression",
+        "id": "1034",
+        "folderId": "4",
+        "color": "#000000",
+        "latex": "t_{Z}=t_{0}+g\\cdot\\left[0,...,M\\right]"
+      },
+      {
+        "type": "folder",
+        "id": "5",
+        "title": "Current step",
+        "inFrontOfEverything": true,
+        "collapsed": true
+      },
+      {
+        "type": "expression",
+        "id": "1036",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "n=5",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "0",
+          "max": "N-1",
+          "step": "1"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1037",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "t_{n}=nh"
+      },
+      {
+        "type": "expression",
+        "id": "1038",
+        "folderId": "5",
+        "color": "#fa7e19",
+        "latex": "p_{1}=U\\left(n\\right)",
+        "showLabel": true,
+        "label": "`P_{${n}}`",
+        "pointStyle": "OPEN",
+        "dragMode": "NONE",
+        "labelOrientation": "above",
+        "labelSize": "1.5",
+        "pointSize": "13",
+        "movablePointSize": "13"
+      },
+      {
+        "type": "expression",
+        "id": "1039",
+        "folderId": "5",
+        "color": "#2d70b3",
+        "latex": "v=F\\left(p_{1},t_{n}\\right)",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1040",
+        "folderId": "5",
+        "color": "#c74440",
+        "latex": "p_{2}=p_{1}+hv",
+        "showLabel": true,
+        "label": "`P_{${n_{1}}}`",
+        "dragMode": "NONE",
+        "labelOrientation": "above",
+        "labelSize": "1.5",
+        "pointSize": "12",
+        "movablePointSize": "12"
+      },
+      {
+        "type": "expression",
+        "id": "1041",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "n_{1}=n+1"
+      },
+      {
+        "type": "expression",
+        "id": "1043",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "L_{s}=\\operatorname{distance}\\left(p_{1},p_{2}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1044",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "D_{s}=\\frac{p_{2}-p_{1}}{L_{s}}",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1045",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "q_{1}=p_{2}-L_{head}L_{s}R_{ot}\\left(D_{s},a_{ngle}\\right)",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1046",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "q_{2}=p_{2}-L_{head}L_{s}R_{ot}\\left(D_{s},-a_{ngle}\\right)",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1047",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "\\left(p_{1}.x+t\\left(p_{2}.x-p_{1}.x\\right),p_{1}.y+t\\left(p_{2}.y-p_{1}.y\\right)\\right)",
+        "parametricDomain": {
+          "min": "0",
+          "max": "1"
+        },
+        "lineWidth": "6"
+      },
+      {
+        "type": "expression",
+        "id": "1048",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "\\left(p_{2}.x+t\\left(q_{1}.x-p_{2}.x\\right),p_{2}.y+t\\left(q_{1}.y-p_{2}.y\\right)\\right)",
+        "parametricDomain": {
+          "min": "0",
+          "max": "1"
+        },
+        "lineWidth": "6"
+      },
+      {
+        "type": "expression",
+        "id": "1049",
+        "folderId": "5",
+        "color": "#000000",
+        "latex": "\\left(p_{2}.x+t\\left(q_{2}.x-p_{2}.x\\right),p_{2}.y+t\\left(q_{2}.y-p_{2}.y\\right)\\right)",
+        "parametricDomain": {
+          "min": "0",
+          "max": "1"
+        },
+        "lineWidth": "6"
+      },
+      {
+        "type": "folder",
+        "id": "6",
+        "title": "Vector field",
+        "collapsed": true
+      },
+      {
+        "type": "expression",
+        "id": "1051",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "t_{field}=t_{n}"
+      },
+      {
+        "type": "expression",
+        "id": "1052",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "N_{x}=25",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "1",
+          "max": "60",
+          "step": "1"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1053",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "d_{x}=0.5",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "0.05",
+          "max": "2"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1054",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "x_{c}=0"
+      },
+      {
+        "type": "expression",
+        "id": "1055",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "y_{c}=0"
+      },
+      {
+        "type": "expression",
+        "id": "1056",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "G=\\left[0,...,N_{x}^{2}-1\\right]"
+      },
+      {
+        "type": "expression",
+        "id": "1057",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "n_{x}=x_{c}+\\left(\\operatorname{mod}\\left(G,N_{x}\\right)-\\frac{N_{x}-1}{2}\\right)d_{x}"
+      },
+      {
+        "type": "expression",
+        "id": "1058",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "n_{y}=y_{c}+\\left(\\operatorname{floor}\\left(\\frac{G}{N_{x}}\\right)-\\frac{N_{x}-1}{2}\\right)d_{x}"
+      },
+      {
+        "type": "expression",
+        "id": "1059",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "F_{x}=f_{1}\\left(n_{x},n_{y},t_{field}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1060",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "F_{y}=f_{2}\\left(n_{x},n_{y},t_{field}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1061",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "M_{ag}=\\sqrt{F_{x}^{2}+F_{y}^{2}}"
+      },
+      {
+        "type": "expression",
+        "id": "1062",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "M_{max}=\\max\\left(M_{ag}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1063",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "c_{m}=\\min\\left(1,\\frac{M_{ag}}{M_{max}}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1064",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "C_{olor}=\\operatorname{hsv}\\left(240\\left(1-c_{m}\\right),0.75,0.85\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1065",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "s_{cale}=0",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "0",
+          "max": "1"
+        }
+      },
+      {
+        "type": "expression",
+        "id": "1066",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "L_{en}=0.8d_{x}\\left(1-s_{cale}+s_{cale}c_{m}\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1067",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "D_{g}=\\left(\\frac{F_{x}}{M_{ag}},\\frac{F_{y}}{M_{ag}}\\right)",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1068",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "A_{g}=\\left(n_{x},n_{y}\\right)+\\frac{L_{en}}{2}D_{g}",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1069",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "B_{g}=\\left(n_{x},n_{y}\\right)-\\frac{L_{en}}{2}D_{g}",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1070",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "H_{1}=A_{g}-L_{head}L_{en}R_{ot}\\left(D_{g},a_{ngle}\\right)",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1071",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "H_{2}=A_{g}-L_{head}L_{en}R_{ot}\\left(D_{g},-a_{ngle}\\right)",
+        "hidden": true
+      },
+      {
+        "type": "expression",
+        "id": "1072",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "\\left(B_{g}.x+t\\left(A_{g}.x-B_{g}.x\\right),B_{g}.y+t\\left(A_{g}.y-B_{g}.y\\right)\\right)",
+        "parametricDomain": {
+          "min": "0",
+          "max": "1"
+        },
+        "colorLatex": "C_{olor}",
+        "lineWidth": "2.5"
+      },
+      {
+        "type": "expression",
+        "id": "1073",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "\\left(A_{g}.x+t\\left(H_{1}.x-A_{g}.x\\right),A_{g}.y+t\\left(H_{1}.y-A_{g}.y\\right)\\right)",
+        "parametricDomain": {
+          "min": "0",
+          "max": "1"
+        },
+        "colorLatex": "C_{olor}",
+        "lineWidth": "2.5"
+      },
+      {
+        "type": "expression",
+        "id": "1074",
+        "folderId": "6",
+        "color": "#000000",
+        "latex": "\\left(A_{g}.x+t\\left(H_{2}.x-A_{g}.x\\right),A_{g}.y+t\\left(H_{2}.y-A_{g}.y\\right)\\right)",
+        "parametricDomain": {
+          "min": "0",
+          "max": "1"
+        },
+        "colorLatex": "C_{olor}",
+        "lineWidth": "2.5"
+      },
+      {
+        "type": "folder",
+        "id": "7",
+        "title": "Arrow",
+        "collapsed": true
+      },
+      {
+        "type": "expression",
+        "id": "1076",
+        "folderId": "7",
+        "color": "#000000",
+        "latex": "R_{ot}\\left(u,a\\right)=\\left(u.x\\cos\\left(a\\right)-u.y\\sin\\left(a\\right),u.x\\sin\\left(a\\right)+u.y\\cos\\left(a\\right)\\right)"
+      },
+      {
+        "type": "expression",
+        "id": "1077",
+        "folderId": "7",
+        "color": "#000000",
+        "latex": "a_{ngle}=\\frac{\\pi}{7}"
+      },
+      {
+        "type": "expression",
+        "id": "1078",
+        "folderId": "7",
+        "color": "#000000",
+        "latex": "L_{head}=0.35",
+        "slider": {
+          "hardMin": true,
+          "hardMax": true,
+          "min": "0",
+          "max": "1"
+        }
+      }
+    ]
+  },
+  "includeFunctionParametersInRandomSeed": true,
+  "doNotMigrateMovablePointStyle": true,
+  "backmigrated": 15
+}

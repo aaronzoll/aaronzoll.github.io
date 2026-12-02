@@ -227,6 +227,10 @@ custom_js: |
       <div class="gallery-picture"><img class="gallery-static" src="/assets/desmos/images/euler_method.png" alt="Euler's Method" onerror="this.onerror=null; this.src='/assets/desmos/images/placeholder.svg'"></div>
       <span class="gallery-title">Euler's Method</span>
     </a>
+    <a class="gallery-card" href="/desmos/dynamical_systems_notebook/" target="_blank">
+      <div class="gallery-picture"><img class="gallery-static" src="/assets/desmos/images/dynamical_systems.png" alt="Dynamical Systems and the Matrix Exponential" onerror="this.onerror=null; this.src='/assets/desmos/images/placeholder.svg'"></div>
+      <span class="gallery-title">Dynamical Systems and the Matrix Exponential</span>
+    </a>
   </div>
 </div>
 

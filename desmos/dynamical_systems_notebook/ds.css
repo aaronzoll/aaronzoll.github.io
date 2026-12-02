@@ -1,0 +1,28 @@
+/* Dynamical systems notebook: only what eigen.css doesn't already cover. */
+
+/* Example buttons carry a small matrix; let them wrap rather than squeeze. */
+.ds-presets .site-btn { white-space: normal; line-height: 1.25; }
+.ds-presets .site-btn mjx-container { font-size: 85% !important; }
+
+/* The collapsible background uses the site's .desmos-calc-drop; just space it. */
+.ds-intro { margin: 0 0 1.5rem; }
+.ds-intro > summary { font-size: 1rem; }
+
+/* Figure 4's example dropdown, styled like the matrix-entry boxes. */
+.ds-select {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--color-ink);
+  background: #ffffff;
+  border: 1px solid var(--color-ink-faint);
+  border-radius: 4px;
+}
+.ds-select:focus {
+  outline: none;
+  border-color: var(--color-ink-accent);
+  box-shadow: 0 0 0 2px rgba(84, 110, 122, 0.2);
+}
+/* .ev-block sets display: flex, which would otherwise override [hidden]. */
+.ev-block[hidden] { display: none; }

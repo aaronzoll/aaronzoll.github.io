@@ -918,14 +918,14 @@ augmented by topics from linear algebra and the use of computer software (primar
           <span class="lecture-title">Geometry Euler's Method and Intro to Parametric Curves</span>
         </a>
 
-        <div class="lecture-card lecture-card--pending">
+        <a class="lecture-card" href = "https://docs.google.com/presentation/d/1FrfviHj8wE7YIbm_Zg3-zcgTrWePqDRjtmaWMqmTU5s/edit?usp=sharing" target = "_blank">
           <div class="lecture-thumb">
             <span class="lecture-thumb-fallback">Lecture 36</span>
             <img src="/assets/LADE/thumbnails/Lecture_36.png" alt="Lecture 36 slides" onerror="this.remove()">
           </div>
           <span class="lecture-label">Lecture 36</span>
           <span class="lecture-title">Topic TBD</span>
-        </div>
+        </a>
 
         <div class="lecture-card lecture-card--pending">
           <div class="lecture-thumb">
@@ -1093,6 +1093,11 @@ augmented by topics from linear algebra and the use of computer software (primar
     <a class="gallery-card" href="/desmos/euler-method" target="_blank">
       <div class="gallery-picture"><img class="gallery-static" src="/assets/desmos/images/euler_method.png" alt="Euler's Method" onerror="this.onerror=null; this.src='/assets/desmos/images/placeholder.svg'"></div>
       <span class="gallery-title">Euler's Method</span>
+    </a>
+
+    <a class="gallery-card" href="/desmos/dynamical_systems_notebook/" target="_blank">
+      <div class="gallery-picture"><img class="gallery-static" src="/assets/desmos/images/dynamical_systems.png" alt="Dynamical Systems and the Matrix Exponential" onerror="this.onerror=null; this.src='/assets/desmos/images/placeholder.svg'"></div>
+      <span class="gallery-title">Dynamical Systems and the Matrix Exponential</span>
     </a>
 
   </div>

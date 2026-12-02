@@ -683,9 +683,37 @@ side_controls: true
 <!--writeup-->
 
 <div class="latex-body">
-Many first order differential equations can't be solved by hand. For example, the Existence and Uniqueness Theorem guarantees that $y' = \ln(1 + x^2 + y^2)$ with $y(x_0) = y_0$ has a unique solution, but that solution can't be written in terms of simple functions. Similarly, $y' = e^{-x^2}$ is solved by an antiderivative of $e^{-x^2}$, which has no elementary formula. We know the solution exists, so how do we compute it? The simplest answer is \textbf{Euler's method}, which you may recognize from its mention in "The Imitation Game."
+Up to now, every differential equation we have met came with a method: separate the variables, or multiply by an integrating factor, and out comes a formula for $y(x)$. Unfortunately, most differential equations are not so kind. Something as innocent looking as
+$$y' = \ln\left(1 + x^2 + y^2\right)$$
+is neither separable nor linear, and even $y' = e^{x^2}$ has no solution in terms of simple functions. So we are left with a few natural questions: does a solution exist, is it unique, and if so, how do we compute it, at least approximately?
 
-The idea starts with the \textbf{slope field}. If a solution of $y' = f(x, y)$ passes through a point $(x_1, y_1)$, then its slope there is exactly $f(x_1, y_1)$. So even with no formula for the solution, the differential equation tells us which direction the solution is heading at every point of the plane. These are the faint line segments in the background of the graph.
+\begin{theorem}[Existence and Uniqueness]
+If $f(x, y)$ and $\frac{\partial f}{\partial y}(x, y)$ are continuous in a region around the point $(x_0, y_0)$, then the initial value problem $y' = f(x, y)$, $y(x_0) = y_0$ has a solution, and it is unique.
+\end{theorem}
+
+For $f(x, y) = \ln(1 + x^2 + y^2)$ we have $\frac{\partial f}{\partial y} = \frac{2y}{1 + x^2 + y^2}$, and both are compositions of continuous functions. So a unique solution exists, but there is no formula for it. The simplest way to compute it anyway is \textbf{Euler's method}, which you may recognize from its mention in "The Imitation Game."
+
+\subsection*{Slope fields}
+
+The key observation is that the differential equation already tells us quite a lot. If a solution passes through the point $(x_0, y_0)$, then plugging $x = x_0$ into $y'(x) = f(x, y(x))$ gives
+$$y'(x_0) = f(x_0, y_0).$$
+That is, even with no formula for the solution, we know its slope at every point of the plane. Drawing a short segment with slope $f(x, y)$ at many points $(x, y)$ gives the \textbf{slope field}, the faint segments in the background of the graph. In a sense, a solution is something floating in an ocean current: wherever it is, the current tells it which way to go, and the solution curve is tangent to every segment it passes through.
+
+\begin{example}
+Take $y' = 2y - 3x$. A few slopes by hand: $f(0, 0) = 0$, $f(0, 1) = 2$, $f(1, 1) = -1$ and $f(1, 0) = -3$. The solutions are flat exactly where $f(x, y) = 0$, which is the line $y = \tfrac{3}{2}x$. This one is linear, so we can also solve it exactly with an integrating factor of $e^{-2x}$, giving
+$$y(x) = \tfrac{3}{4}(2x + 1) + Ce^{2x}.$$
+With $y(0) = 1$ we get $C = \tfrac{1}{4}$, and so $y(1) = \tfrac{9}{4} + \tfrac{1}{4}e^2 \approx 4.0973$.
+\end{example}
+
+I invite you to type 2y-3x into the \emph{Custom} box and check that the slope field and the formula agree. We will use this example as a sanity check throughout, since for $y' = \ln(1 + x^2 + y^2)$ the slope field is all we have.
+
+\subsection*{Euler's method}
+
+Recall the definition of the derivative,
+$$y'(x) = \lim_{h \to 0} \frac{y(x+h) - y(x)}{h}.$$
+For small $h$, we drop the limit and solve for $y(x + h)$, the value of the solution one step ahead:
+$$y(x+h) \approx y(x) + hy'(x) = y(x) + hf(x, y(x)),$$
+where the equality uses that $y$ solves the differential equation. Starting from $x_0$, this gives $y(x_1) \approx y_0 + hf(x_0, y_0)$, which we call $y_1$. To take the next step we would need $y(x_1)$, which we do not know, so we use our best guess $y_1$ in its place, and repeat.
 
 \begin{algorithm}[Euler's Method]
 Given the initial value problem $y' = f(x, y)$, $y(x_0) = y_0$ and a step size $h > 0$, let $x_n = x_0 + nh$ and for $n = 0, 1, 2, \dots$ set
@@ -693,19 +721,35 @@ $$y_{n+1} = y_n + hf(x_n, y_n).$$
 Then $y_n \approx y(x_n)$, the true solution at $x_n$.
 \end{algorithm}
 
-Where does this come from? For small $h$, the definition of the derivative gives
-$$y'(x) \approx \frac{y(x+h) - y(x)}{h},$$
-and solving for $y(x+h)$,
-$$y(x+h) \approx y(x) + hy'(x) = y(x) + hf(x, y(x)),$$
-using that $y$ solves the differential equation. We then replace the unknown $y(x_n)$ with our best guess so far, $y_n$.
+Notably, $y_{n+1}$ only depends on $x_n$, $y_n$, $h$ and $f$, all of which we have on hand. For our example with $y(0) = 1$ and $h = 0.5$,
+\begin{align*}
+y_1 &= 1 + 0.5 \cdot f(0, 1) = 1 + 0.5 \cdot 2 = 2,\\
+y_2 &= 2 + 0.5 \cdot f(0.5, 2) = 2 + 0.5 \cdot 2.5 = 3.25.
+\end{align*}
+Close to $y(1) \approx 4.0973$, but not exact. The \emph{Computation} dropdown under the graph lays out these same steps as a table, with columns $x_n$, $y_n$ and $f(x_n, y_n)$.
 
-Geometrically, we are simply marching along the slope field. From the current point $(x_n, y_n)$ we follow the line with slope $f(x_n, y_n)$ for a horizontal distance $h$, which is a vertical distance $hf(x_n, y_n)$. Then we stop, read a new slope, and repeat. In the graph, the orange circle is $(x_n, y_n)$ and the red point is the next one, $(x_{n+1}, y_{n+1})$. Toggle on \emph{Tangent line} to see the line with slope $f(x_n, y_n)$ that carries us between them. Move the slider for $n$, or click a row of the table in the \emph{Computation} dropdown under the graph, to march along the blue path, and drag the black starting point to change the initial condition.
+Geometrically, we are simply marching along the slope field. From the current point $(x_n, y_n)$ we follow the line with slope $f(x_n, y_n)$ for a horizontal distance $h$, then stop, read a new slope, and repeat. In the graph, the orange circle is $(x_n, y_n)$ and the red point is the next one, $(x_{n+1}, y_{n+1})$. Toggle on \emph{Tangent line} to see the line that carries us between them, move the slider for $n$ (or click a row of the table) to march along the blue path, and drag the black starting point to change the initial condition.
+
+\subsection*{Where the error comes from}
+
+Toggle on \emph{True solution} to see it as the green curve (to good accuracy, as it is computed by a much more careful numerical method). On the first step, we follow the tangent line to the true solution, so the only error is that the solution curves away from that line. After that, there is a second source of error: we read the slope at $(x_n, y_n)$ rather than on the true solution, so we head in slightly the wrong direction. These errors carry over from step to step, though not necessarily adding up; errors from different steps can also partially cancel.
 
 \begin{remark}
-Toggle on \emph{True solution} to see it as the green curve (to good accuracy, as it is computed by a much more careful numerical method). Euler's path leaves it for two reasons. First, we follow a straight line for the whole step, while the true solution curves away. Second, after the first step, we read the slope at $(x_n, y_n)$ rather than on the true solution, so we follow slightly the wrong direction, and these errors accumulate from step to step.
+For our example, differentiating the equation gives
+$$y'' = 2y' - 3 = 4\left(y - \tfrac{3}{4}(2x + 1)\right),$$
+so solutions above the line $y = \tfrac{3}{4}(2x+1)$ are concave up. The solution through $(0, 1)$ lies above it, so its tangent lines lie below it, and Euler's method underestimates. Try to evaluate why Euler's method is \emph{exact} for $y(0) = \tfrac{3}{4}$.
 \end{remark}
 
-To reduce the error, reduce the step size, so that we correct course more often. Decrease $h$ in the graph, which takes as many steps as fit before the endpoint $b$, and watch the blue path close in on the true solution. Halving $h$ roughly halves the error, once $h$ is small: the error at a fixed $x$ is proportional to $h$. This makes Euler's method a \textit{first order} method, and is why more careful methods, such as the <a href="/desmos/runge-kutta-2">second order Runge Kutta methods</a>, are used in practice.
+To reduce the error, reduce the step size, so that we follow each line for a shorter distance and correct course more often. For our example, at $x = 1$,
+$$\begin{array}{c|c|c}
+h & y_n \text{ at } x = 1 & \text{error} \\
+\hline
+0.5 & 3.2500 & -0.847 \\
+0.25 & 3.5156 & -0.582 \\
+0.125 & 3.7401 & -0.357 \\
+0.0625 & 3.8958 & -0.201
+\end{array}$$
+The error shrinks, but never reaches zero! Once $h$ is small, halving $h$ roughly halves the error: the error at a fixed $x$ is proportional to $h$. This makes Euler's method a \textit{first order} method. Decrease $h$ in the graph, which takes as many steps as fit before the endpoint $b$, and watch the blue path close in on the green curve.
 
 \begin{remark}
 Two choices of $f$ are worth exploring, as here we can write the iterates exactly.
@@ -714,4 +758,6 @@ Two choices of $f$ are worth exploring, as here we can write the iterates exactl
   \item For $y' = -y$, Euler's method gives $y_n = (1-h)^n y_0$. The true solution decays, but when $h > 2$ we have $|1 - h| > 1$ and the iterates oscillate and grow. Try $h = 2.5$ or $h = 3$. A convergent method can still behave badly when the step is too large.
 \end{itemize}
 \end{remark}
+
+To close, go back to $y' = \ln(1 + x^2 + y^2)$ with $y(0) = 1$ (it is one of the presets). With $h = 0.1$, the first step is $y_1 = 1 + 0.1\ln 2 \approx 1.0693$, the height at $x = 0.1$ of the line through $(0, 1)$ with the slope the field gives there. There is no exact answer to check against this time, but as $h$ shrinks the blue path settles down, and that is the best we can ask for.
 </div>
