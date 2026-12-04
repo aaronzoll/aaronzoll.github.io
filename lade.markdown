@@ -1100,5 +1100,10 @@ augmented by topics from linear algebra and the use of computer software (primar
       <span class="gallery-title">Dynamical Systems and the Matrix Exponential</span>
     </a>
 
+    <a class="gallery-card" href="/desmos/diagonalizable_systems_notebook/" target="_blank">
+      <div class="gallery-picture"><img class="gallery-static" src="/assets/desmos/images/diagonalizable_systems.png" alt="Diagonalizable Dynamical Systems" onerror="this.onerror=null; this.src='/assets/desmos/images/placeholder.svg'"></div>
+      <span class="gallery-title">Diagonalizable Dynamical Systems</span>
+    </a>
+
   </div>
 </div>
