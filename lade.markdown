@@ -936,14 +936,14 @@ augmented by topics from linear algebra and the use of computer software (primar
           <span class="lecture-title">Computation and Application of the Matrix Exponential</span>
         </a>
 
-        <div class="lecture-card lecture-card--pending">
+        <a class="lecture-card" href = "https://docs.google.com/presentation/d/1SycU4f_h5eowCdhWpC4TbRNttsLdTY14ZpBbS1WDEuM/edit?usp=sharing" target = "_blank">
           <div class="lecture-thumb">
             <span class="lecture-thumb-fallback">Lecture 38</span>
             <img src="/assets/LADE/thumbnails/Lecture_38.png" alt="Lecture 38 slides" onerror="this.remove()">
           </div>
           <span class="lecture-label">Lecture 38</span>
-          <span class="lecture-title">Topic TBD</span>
-        </div>
+          <span class="lecture-title">Introduction to the Laplace Transform</span>
+        </a>
 
         <div class="lecture-card lecture-card--pending">
           <div class="lecture-thumb">
