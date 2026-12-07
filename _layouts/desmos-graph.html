@@ -77,6 +77,11 @@ layout: default
     border-bottom-style: solid;
   }
 
+  .desmos-page-jump-sep {
+    margin: 0 0.5rem;
+    color: var(--color-ink-mute);
+  }
+
   .desmos-page-jump--pending {
     color: var(--color-ink-mute);
     font-style: italic;
@@ -210,6 +215,10 @@ layout: default
     {% else %}
       <span class="desmos-page-jump--pending">Write-up coming soon.</span>
     {% endif %}
+    {% unless page.feedback == false %}
+      <span class="desmos-page-jump-sep">·</span>
+      <a href="#feedback">Questions or confusion? ↓</a>
+    {% endunless %}
   </div>
 
   <div class="desmos-body{% if page.side_controls %} desmos-body--side{% endif %}">
@@ -310,5 +319,7 @@ layout: default
   {% if _show_writeup %}
     <div class="desmos-writeup page__content" id="writeup">{{ _writeup }}</div>
   {% endif %}
+
+  {% include page-feedback.html %}
 
 </div>

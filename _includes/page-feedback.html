@@ -1,0 +1,439 @@
+<!--
+  Reader feedback drop-down for interactive pages (desmos-graph, desmos-notebook).
+  Submissions go privately to a Google Form ("Website Clarity Form"); answers land
+  in its linked Sheet. Readers never see the form itself.
+
+  Opt out on a page with `feedback: false` in front matter.
+  Link to it from anywhere on the page with <a href="#feedback">; the drop opens.
+
+  The entry IDs below come from the form's pre-filled link. If a question in the
+  form is deleted or recreated, its ID changes and must be updated here.
+-->
+{% unless page.feedback == false %}
+<style>
+  .page-feedback {
+    margin-top: 2.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-divider);
+    scroll-margin-top: 1.5rem;
+  }
+
+  .page-feedback .fb-drop > summary { font-size: 1rem; }
+
+  /* The theme boxes every <form>; this one sits on the page like the rest */
+  .page-feedback form {
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  /* display:flex on .fb-check would otherwise override the hidden attribute */
+  .page-feedback [hidden] { display: none !important; }
+
+  .fb-body {
+    max-width: 640px;
+    padding: 0.25rem 0 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .fb-ask {
+    margin: 0 0 0.5rem;
+    color: var(--color-label);
+    font-weight: bold;
+  }
+
+  .fb-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .fb-choices .site-btn {
+    min-width: 0;
+    padding: 0.4rem 1.1rem;
+    font-size: 0.95rem;
+  }
+
+  .fb-field { margin-bottom: 0.9rem; }
+
+  .fb-field label {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--color-ink);
+  }
+
+  .fb-field label .fb-opt {
+    color: var(--color-ink-mute, #777);
+    font-style: italic;
+    font-weight: normal;
+  }
+
+  .fb-field select {
+    width: auto;
+    max-width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--color-ink-faint);
+    border-radius: 4px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.95rem;
+    margin: 0;
+  }
+
+  .fb-field textarea,
+  .fb-field input[type="email"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--color-ink-faint);
+    border-radius: 4px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .fb-field textarea { resize: vertical; }
+
+  .fb-field textarea:focus,
+  .fb-field input[type="email"]:focus {
+    outline: none;
+    border-color: var(--color-ink-accent);
+    box-shadow: 0 0 0 2px rgba(var(--color-wood-rgb), 0.2);
+  }
+
+  .fb-check {
+    display: flex;
+    gap: 0.45rem;
+    align-items: baseline;
+    margin-bottom: 0.9rem;
+    font-size: 0.9rem;
+  }
+
+  .fb-check input { accent-color: var(--color-ink-accent); }
+
+  /* Honeypot: invisible to people, tempting to bots */
+  .fb-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .fb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .fb-status { font-size: 0.9rem; }
+  .fb-status--warn { color: #a3462f; }
+
+  .fb-note {
+    margin: 0.9rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-ink-mute, #777);
+    font-style: italic;
+  }
+
+  .fb-thanks {
+    margin: 0.25rem 0 0.5rem;
+    font-size: 1rem;
+  }
+
+  .fb-thanks button {
+    margin-left: 0.4rem;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--color-ink-accent);
+    border-bottom: 1px dotted currentColor;
+    cursor: pointer;
+  }
+</style>
+
+<section class="page-feedback" id="feedback">
+  <details class="desmos-calc-drop fb-drop" id="fb-drop">
+    <summary>Questions or confusion?</summary>
+
+    <div class="fb-body">
+      <form id="fb-form" novalidate>
+        <p class="fb-ask" id="fb-ask">How clear was this page?</p>
+        <div class="fb-choices" role="group" aria-labelledby="fb-ask">
+          <button type="button" class="site-btn" data-clarity="Clear" aria-pressed="false">Clear</button>
+          <button type="button" class="site-btn" data-clarity="Mostly clear" aria-pressed="false">Mostly clear</button>
+          <button type="button" class="site-btn" data-clarity="Unclear" aria-pressed="false">Unclear</button>
+        </div>
+
+        <div class="fb-field" id="fb-part-row" hidden>
+          <label for="fb-part">Which part? <span class="fb-opt">(optional)</span></label>
+          <select id="fb-part">
+            <option value="">Not sure / the whole page</option>
+          </select>
+        </div>
+
+        <div class="fb-field">
+          <label for="fb-question" id="fb-prompt">Where did you get stuck, or what are you wondering about?</label>
+          <textarea id="fb-question" rows="4"></textarea>
+        </div>
+
+        <div class="fb-field">
+          <label for="fb-other">Anything else? <span class="fb-opt">A source that disagrees, a typo, a suggestion</span></label>
+          <textarea id="fb-other" rows="2"></textarea>
+        </div>
+
+        <div class="fb-field">
+          <label for="fb-email">Email <span class="fb-opt">(optional, only if you'd like a reply)</span></label>
+          <input type="email" id="fb-email" autocomplete="email">
+        </div>
+
+        <label class="fb-check" id="fb-state-row" hidden>
+          <input type="checkbox" id="fb-state" checked>
+          <span>Include what my graph looks like right now</span>
+        </label>
+
+        <div class="fb-hp" aria-hidden="true">
+          <label for="fb-website">Website</label>
+          <input type="text" id="fb-website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="fb-actions">
+          <button type="submit" class="site-btn" id="fb-send">Send</button>
+          <span class="fb-status" id="fb-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <p class="fb-note">Questions go only to me and aren't posted publicly. Good ones may show up, anonymously, in a Q&amp;A on this page.</p>
+      </form>
+
+      <div class="fb-thanks" id="fb-thanks" hidden>
+        Thanks, I read every one of these.<button type="button" id="fb-again">Send another</button>
+      </div>
+    </div>
+  </details>
+</section>
+
+<script>
+  (function () {
+    var FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfn69I704lD4FXu4E5r7pmIiFVe138ihZ1Dd4D1VkxP4ROJvQ/formResponse';
+    var ENTRY = {
+      page:     'entry.590475658',
+      section:  'entry.1032800664',
+      clarity:  'entry.1034400378',
+      question: 'entry.1618771400',
+      state:    'entry.389798009',
+      other:    'entry.1506621198',
+      email:    'entry.1287340914'
+    };
+    var STATE_MAX = 45000;          // a Sheets cell holds 50,000 characters
+    var PAGE_TITLE = {{ page.title | jsonify }};
+
+    var PROMPTS = {
+      '':        'Where did you get stuck, or what are you wondering about?',
+      'Clear':   "Anything you'd want to explore next, or a question it raised?",
+      'Mostly clear': 'Which part felt shaky?',
+      'Unclear':      'What was the last thing that made sense?'
+    };
+
+    var drop     = document.getElementById('fb-drop');
+    var form     = document.getElementById('fb-form');
+    var prompt   = document.getElementById('fb-prompt');
+    var question = document.getElementById('fb-question');
+    var other    = document.getElementById('fb-other');
+    var email    = document.getElementById('fb-email');
+    var stateRow = document.getElementById('fb-state-row');
+    var stateBox = document.getElementById('fb-state');
+    var honeypot = document.getElementById('fb-website');
+    var sendBtn  = document.getElementById('fb-send');
+    var status   = document.getElementById('fb-status');
+    var thanks   = document.getElementById('fb-thanks');
+    var choices  = form.querySelectorAll('[data-clarity]');
+    var clarity  = '';
+
+    /* ---------- clarity buttons ---------- */
+    choices.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var v = btn.getAttribute('data-clarity');
+        clarity = (clarity === v) ? '' : v;      // click again to clear
+        choices.forEach(function (b) {
+          var on = b.getAttribute('data-clarity') === clarity;
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          b.classList.toggle('site-btn--active', on);
+        });
+        prompt.textContent = PROMPTS[clarity];
+        setStatus('');
+      });
+    });
+
+    /* ---------- which graph / section the reader was working in ---------- */
+    // Notebooks: the graph the reader last touched, and the heading above it.
+    // Single-graph pages: window.desmosCalc, no section.
+    // Blank when no graph was touched: a scroll-position guess mostly records
+    // whatever heading the "Questions? ↓" jump scrolled past.
+    var lastGraph = null;
+
+    var partRow = document.getElementById('fb-part-row');
+    var partSel = document.getElementById('fb-part');
+    var partChosen = false;   // once the reader picks, touching graphs no longer moves it
+
+    document.addEventListener('pointerdown', function (e) {
+      var g = e.target.closest && e.target.closest('.dnb-graph');
+      if (g) { lastGraph = g; refreshStateRow(); suggestPart(); }
+    }, true);
+
+    // "Which part?" lists the notebook's headings; only shown when there are some.
+    function buildParts() {
+      var root = document.querySelector('.dnb-content');
+      var hs = root ? root.querySelectorAll('h2, h3') : [];
+      if (!hs.length) return;
+      var intro = document.createElement('option');
+      intro.value = intro.textContent = 'Introduction';
+      partSel.appendChild(intro);
+      hs.forEach(function (h) {
+        var o = document.createElement('option');
+        o.value = o.textContent = headingText(h);
+        partSel.appendChild(o);
+      });
+      partRow.hidden = false;
+    }
+
+    function suggestPart() {
+      if (partChosen || partRow.hidden || !lastGraph) return;
+      partSel.value = headingBefore(lastGraph) || 'Introduction';
+    }
+
+    partSel.addEventListener('change', function () { partChosen = true; });
+
+    // Heading text without the theme's hidden "Permalink" anchor
+    function headingText(h) {
+      var c = h.cloneNode(true);
+      c.querySelectorAll('.header-link, .sr-only').forEach(function (n) { n.remove(); });
+      return c.textContent.replace(/\s*Permalink\s*$/, '').trim();
+    }
+
+    function headingBefore(el) {
+      var root = document.querySelector('.dnb-content'), found = '';
+      if (!root) return '';
+      root.querySelectorAll('h2, h3').forEach(function (h) {
+        if (h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) {
+          found = headingText(h);
+        }
+      });
+      return found;
+    }
+
+    function currentCalc() {
+      if (lastGraph && lastGraph.desmosCalc) return lastGraph.desmosCalc;
+      return window.desmosCalc || null;
+    }
+
+    // The reader's "Which part?" answer (blank allowed), plus which graph the
+    // snapshot came from so the two columns can be matched up.
+    function currentSection() {
+      var part = partRow.hidden ? '' : partSel.value;
+      var file = lastGraph && lastGraph.getAttribute('data-json');
+      if (!file) return part;
+      return (part || '(not chosen)') + ' — graph: ' + file;
+    }
+
+    function graphState() {
+      var calc = currentCalc();
+      if (!calc || typeof calc.getState !== 'function') return '';
+      try {
+        var s = JSON.stringify(calc.getState());
+        return s.length > STATE_MAX ? s.slice(0, STATE_MAX) + ' …[truncated]' : s;
+      } catch (err) { return ''; }
+    }
+
+    function refreshStateRow() { stateRow.hidden = !currentCalc(); }
+
+    /* ---------- opening from a link ---------- */
+    function openFromHash() {
+      if (location.hash === '#feedback') {
+        drop.open = true;
+        refreshStateRow();
+      }
+    }
+    drop.addEventListener('toggle', function () { if (drop.open) refreshStateRow(); });
+    window.addEventListener('hashchange', openFromHash);
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href="#feedback"]');
+      if (a) { drop.open = true; refreshStateRow(); }
+    });
+    buildParts();
+    openFromHash();
+
+    /* ---------- sending ---------- */
+    function setStatus(msg, warn) {
+      status.textContent = msg;
+      status.classList.toggle('fb-status--warn', !!warn);
+    }
+
+    function resetForm() {
+      form.reset();
+      partChosen = false;
+      suggestPart();
+      clarity = '';
+      choices.forEach(function (b) {
+        b.setAttribute('aria-pressed', 'false');
+        b.classList.remove('site-btn--active');
+      });
+      prompt.textContent = PROMPTS[''];
+      setStatus('');
+    }
+
+    function showThanks() {
+      form.hidden = true;
+      thanks.hidden = false;
+      resetForm();
+    }
+
+    document.getElementById('fb-again').addEventListener('click', function () {
+      thanks.hidden = true;
+      form.hidden = false;
+      question.focus();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      var q = question.value.trim(), o = other.value.trim(), m = email.value.trim();
+      if (!clarity && !q && !o) {
+        setStatus('Pick one of the buttons or write a note first.', true);
+        return;
+      }
+      if (m && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) {
+        setStatus("That email doesn't look right; leave it blank if you'd rather.", true);
+        email.focus();
+        return;
+      }
+      if (honeypot.value) { showThanks(); return; }   // bot: drop quietly
+
+      var data = new URLSearchParams();
+      data.append(ENTRY.page, PAGE_TITLE + ' — ' + location.pathname);
+      data.append(ENTRY.section, currentSection());
+      data.append(ENTRY.clarity, clarity);
+      data.append(ENTRY.question, q);
+      data.append(ENTRY.other, o);
+      data.append(ENTRY.email, m);
+      data.append(ENTRY.state, (!stateRow.hidden && stateBox.checked) ? graphState() : '');
+
+      sendBtn.disabled = true;
+      setStatus('Sending…');
+
+      // Google doesn't allow reading the reply (no-cors), so a resolved request
+      // is the best confirmation available; only a network failure is catchable.
+      fetch(FORM_URL, { method: 'POST', mode: 'no-cors', body: data })
+        .then(showThanks)
+        .catch(function () {
+          setStatus("Couldn't send. Check your connection and try again.", true);
+        })
+        .then(function () { sendBtn.disabled = false; });
+    });
+  })();
+</script>
+{% endunless %}
