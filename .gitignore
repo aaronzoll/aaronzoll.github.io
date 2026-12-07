@@ -7,3 +7,5 @@ _site/
 # Canvas exports, captions) stay local. The zip bundles admin/ too.
 assets/Data_Analytics_Workshop/admin/
 assets/Data_Analytics_Workshop.zip
+
+assets/test_banks/
