@@ -12,20 +12,10 @@ html { scroll-behavior: smooth; }
   font-style: italic;
 }
 
-.ev-refresher {
-  margin: 0.5rem 0 2rem;
-  border: 1px solid var(--color-divider);
-  border-radius: 6px;
-  background: var(--color-cream);
-  padding: 0 1.1rem;
-}
-.ev-refresher > summary {
-  padding: 0.65rem 0;
-  cursor: pointer;
-  font-size: 0.95rem;
-  color: var(--color-slate);
-}
-.ev-refresher[open] > summary { border-bottom: 1px solid var(--color-divider); margin-bottom: 1rem; }
+/* Triangle and hover come from .desmos-calc-drop (main.scss), like the
+   intro drops on the other notebooks (.ds-intro, .cc-intro). */
+.ev-refresher { margin: 0.5rem 0 2rem; }
+.ev-refresher > summary { font-size: 1rem; }
 
 .dnb-content h3 { scroll-margin-top: 1rem; }
 

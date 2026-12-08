@@ -14,7 +14,7 @@ Eigen-things aren't actually so bad once you have a solid foundation of their pr
 Throughout the page, will we consider a $(2 \times 2)$ matrix $A$, which represents a linear transformation. You can adjust it in any panel by choosing a preset example (3b1b's choice, a diagonal matrix, a simple rotation, or a shear) or entering custom values. 
 </div>
 
-<details class="ev-refresher" id="refresher">
+<details class="desmos-calc-drop ev-refresher" id="refresher">
 <summary>Refresher: transformations, determinants, and change of basis</summary>
 
 <div class="latex-body">

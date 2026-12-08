@@ -18,34 +18,32 @@ back_label: "3D Prints"
 <div class="latex-body">
 \section*{What the clock shows}
 
-The purple hand is a unit vector $\mathbf{x}$, and as we turn the crank it sweeps once around the circle. The red arrow rides along a black hand and always points to $s\,A\mathbf{x}$, for the matrix $A$ printed on the face (and a fixed scale $s$, so that the arrow stays on the dial). For most directions the two hands disagree, since $A$ both stretches and turns $\mathbf{x}$. But a few times per turn the red arrow lands exactly on the line of the purple hand. At those moments $A\mathbf{x} = \lambda\mathbf{x}$, so $\mathbf{x}$ is an eigenvector, and the white line it sits on is labelled with its eigenvalue $\lambda$. I invite you to turn the crank in the model above and watch for these moments (with "Pause at eigenvectors" on, the model stops at each one).
+The purple hand is a unit vector $\mathbf{x}$, and turning the crank sweeps it once around the circle. The red arrow always points to $A\mathbf{x}$ (scaled to fit on the dial), where $A$ is the matrix printed on the face. Most of the time the two disagree, since $A$ both stretches and turns $\mathbf{x}$. But a few times per turn the red arrow lands on the line of the purple hand. That is, $A\mathbf{x} = \lambda\mathbf{x}$, so $\mathbf{x}$ is an eigenvector! The white lines on the face mark these directions, labelled with their eigenvalues. I invite you to turn the crank in the model above and watch for them.
 
-The clock comes with three matrix sets, each five lettered pieces that swap in without re-timing any gears:
+A couple of things worth noticing:
 \begin{itemize}
-\item \textbf{D}, the diagonal matrix with rows $(2, 0)$ and $(0, -1)$, whose eigenvectors are the axes themselves;
-\item \textbf{S}, the symmetric matrix with rows $(1, 2)$ and $(2, 1)$, whose eigenvectors are perpendicular, at $45^\circ$ and $135^\circ$;
-\item \textbf{N}, the non-symmetric matrix with rows $(2, 1)$ and $(0, -1)$, whose eigenvectors are not perpendicular.
+\item As $\mathbf{x}$ goes around the circle, $A\mathbf{x}$ traces an ellipse, and that ellipse is exactly the slot cut in the face.
+\item For a negative eigenvalue, the red arrow points directly \textit{opposite} the purple hand. Same line, so still an eigenvector.
 \end{itemize}
-Notably, as $\mathbf{x}$ goes around the circle, $A\mathbf{x}$ traces an ellipse, and the slot cut in each face is exactly that ellipse. When a negative eigenvalue comes up, the red arrow points directly opposite the purple hand. That is still the same line, so it is still an eigenvector!
 
-\section*{How a gear train computes Ax}
+There are three swappable matrix sets: \textbf{D}, a diagonal matrix (eigenvectors on the axes); \textbf{S}, a symmetric matrix (perpendicular eigenvectors); and \textbf{N}, a non-symmetric matrix (eigenvectors that are not perpendicular). Swapping sets only takes five pieces, with no re-timing of the gears.
 
-The trick is to think of the plane as the complex numbers, with $\mathbf{x} = z = e^{i\theta}$. Any real $2 \times 2$ matrix can then be written as
-$$A\mathbf{x} \;\longleftrightarrow\; p\,z + q\,\bar{z}, \qquad p = \frac{(a + d) + i(c - b)}{2}, \quad q = \frac{(a - d) + i(c + b)}{2},$$
-where $A$ has rows $(a, b)$ and $(c, d)$. As a sanity check, for the identity we get $p = 1$ and $q = 0$. The first piece, $p\,z$, is a rotation and scaling of $z$, so it turns \textit{with} $\mathbf{x}$. The second piece, $q\,\bar{z}$, is a reflection, so it turns \textit{against} $\mathbf{x}$, at the same speed.
+\section*{How gears compute Ax}
 
-So the mechanism adds two rotating arms. The carrier plate turns backwards at the same rate as the shaft, carrying the planet around a circle of fixed radius, and this is the $q\,\bar{z}$ term. On the planet sits the arm, whose length is proportional to $|p|$, and the planetary gearing turns it forwards, giving the $p\,z$ term. The pin at the tip of the arm is the sum, and so it sits at $s\,A\mathbf{x}$, with $s = 42\,\text{mm} / |q|$. The black hand just follows the pin around, and the red arrow slides along it to wherever the pin is. Switching the matrix only changes the arm (its length and angle), the face, and where the purple hand points, which is why a set swap needs only five pieces.
+The trick is to think of the plane as the complex numbers, with $\mathbf{x} = z = e^{i\theta}$. Then any real $2 \times 2$ matrix with rows $(a, b)$ and $(c, d)$ acts as
+$$A\mathbf{x} \;\longleftrightarrow\; p\,z + q\,\bar{z}, \qquad p = \frac{(a + d) + i(c - b)}{2}, \quad q = \frac{(a - d) + i(c + b)}{2}.$$
+The $p\,z$ piece turns \textit{with} $\mathbf{x}$, and the $q\,\bar{z}$ piece turns \textit{against} it at the same speed. So the clock just adds two rotating arms: a carrier plate turning backwards gives $q\,\bar{z}$, and an arm on a planet gear turning forwards gives $p\,z$. The red arrow sits at the tip of the second arm, i.e. at the sum. Changing the matrix only changes that arm, the face, and the purple hand, which is why a set swap is so cheap.
 
 \begin{remark*}
-There is no defective matrix set, and not for lack of trying. The arm has length $42\,|p| / |q|$ mm, and it only clears the stack of gears in the centre when $|p| < |q|$. A short computation shows $|q|^2 - |p|^2 = -\det A$, so this happens exactly when $\det A < 0$. A defective $2 \times 2$ matrix has a repeated real eigenvalue $\lambda$, so $\det A = \lambda^2 \geq 0$, and it can never be built on this gear train. For instance, the matrix with rows $(2, 1)$ and $(0, 2)$ would need an arm about $4$ times the carrier radius, sweeping straight through the centre.
+You might ask why there is no defective matrix set. The arm only clears the gears in the centre when $|p| < |q|$, and a short computation shows $|q|^2 - |p|^2 = -\det A$, so we need $\det A < 0$. A defective $2 \times 2$ matrix has a repeated eigenvalue $\lambda$, so $\det A = \lambda^2 \geq 0$. It simply can't be built on this gear train.
 \end{remark*}
 
 \section*{Print your own}
 
-All the parts print without supports, in four colours (black, white, purple and red). The <a href="/assets/eigen_clock_v3/eigen_clock_v3/assembly_guide.pdf">assembly guide</a> walks through the same sixteen steps as the "Build" panel above, plus a page on swapping sets. Print the gears first and check that the train turns smoothly before printing the faces.
+Everything prints without supports in four colours (black, white, purple and red). Print the gears first and check that they turn smoothly before committing to the faces.
 \begin{itemize}
-\item <a href="/assets/eigen_clock_v3.zip">Everything (zip)</a>: STLs, the Bambu Studio project, the guide, and the Python source that generates the parts.
-\item <a href="/assets/eigen_clock_v3/eigen_clock_v3/eigen_clock_v2.3mf">Bambu Studio project (3MF)</a>, with the parts already laid out on six plates.
-\item <a href="/assets/eigen_clock_v3/eigen_clock_v3/assembly_guide.pdf">Assembly guide (PDF)</a>.
+\item <a href="/assets/eigenclock_v3.zip">Everything (zip)</a>: STLs, the Bambu Studio project, the assembly guide, and the Python source.
+\item <a href="/assets/eigenclock_v3.3mf">Bambu Studio project (3MF)</a>, laid out on six plates with filaments assigned.
+\item <a href="/assets/eigen_clock_v3/eigen_clock_v3/assembly_guide.pdf">Assembly guide (PDF)</a>: the same sixteen steps as the "Build" panel above, plus how to swap sets.
 \end{itemize}
 </div>
