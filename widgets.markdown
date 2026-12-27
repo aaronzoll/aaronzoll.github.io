@@ -156,7 +156,7 @@ custom_js: |
       <div class="demo-picture">
         <img src="/widgets/images/couch_img.png" alt="General Optimized Sofa Problem">
         <div class="demo-overlay">
-          <p>Recent work has proven Gerver's sofa to be optimal when pivoting around a 90 degree turn. Adjusting this angle alters the optimal construction. This widget displays new lower bounding theory for different regimes.</p>
+          <p>How big of a couch fits around a corner? Pick the angle of the hallway and watch the largest one make the turn, with four different regimes from gentle bends to hairpins.</p>
         </div>
       </div>
     </a>

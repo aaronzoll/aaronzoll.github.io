@@ -78,7 +78,7 @@ Use its class API so themes stay swappable: `.w-plate` (container), `.w-bar` / `
 
 **Alternate theme:** `assets/css/themes/widget-theme-chalk-wood.css` is Chalk Studio's original wood/cream look (cream toolbar, brown rules, ridged wood board edge, system sans), preserved as a drop-in. It imports the base file and only overrides tokens, so swapping the `<link>` href re-skins a widget with no markup changes — the route to take if the house style should move that way instead.
 
-`widgets/polytope_code.html` and `widgets/optimal-couch_code.html` predate the shared file and still inline the same palette; they're the visual reference, but new widgets should link the stylesheet rather than copy it.
+`widgets/polytope_code.html` predates the shared file and still inlines the same palette; new widgets should link the stylesheet rather than copy it. The optimal-couch widget and its gallery thumbnail (`assets/js/couch-preview.js`) share their math through `widgets/src/couch/sofa-math.js`.
 
 ### Puzzles
 

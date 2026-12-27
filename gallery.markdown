@@ -11,7 +11,6 @@ custom_js: |
     console.log('callback - particles.js config loaded');
   });</script>
   <script src="/assets/js/particles.js"></script>
-  <script src="/widgets/src/couch/coef.js"></script>
   <script src="/widgets/src/couch/sofa-math.js"></script>
   <script src="/assets/js/couch-preview.js"></script>
   <script src="/assets/js/gallery-video-preview.js"></script>

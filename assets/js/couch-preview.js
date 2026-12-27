@@ -1,11 +1,9 @@
 /* ===========================================================================
-   couch-preview.js — generates the Gallery thumbnail for the optimal-couch
-   widget directly from its own math (widgets/src/couch/{coef,sofa-math}.js),
-   instead of a hardcoded png/gif. Renders the Gerver construction at a fixed
-   45deg corner; hovering plays the same enter->turn->exit motion the full
-   widget uses (SofaMath.pose), a plain 2D canvas takes the place of Phaser
-   since this is a small, chrome-free preview.
-   =========================================================================== */
+   couch-preview.js — the Gallery thumbnail for the optimal-couch widget, drawn
+   from the widget's own math (widgets/src/couch/sofa-math.js) instead of a
+   hardcoded png/gif. Shows the optimal (three-phase) sofa for a hallway turning
+   by 125 degrees; hovering plays the enter -> turn -> exit motion.
+   ========================================================================= */
 (function () {
   "use strict";
 
@@ -13,9 +11,9 @@
     var wrap = document.getElementById("couch-gallery-preview");
     var canvas = document.getElementById("couch-preview-canvas");
     var fallback = document.getElementById("couch-preview-fallback");
-    if (!wrap || !canvas || typeof SofaMath === "undefined") return;
+    if (!wrap || !canvas || typeof Sofa === "undefined") return;
 
-    var ALPHA = 45; // fixed corner angle (degrees); "gerver" construction
+    var THETA = 125 * Math.PI / 180; // turning angle of the hallway
     var ctx = canvas.getContext("2d");
     var dpr = window.devicePixelRatio || 1;
     var SIZE = 640;
@@ -30,28 +28,16 @@
     // polygon bleeds past the frame edges instead of showing a dead-end wall.
     var VIEW_LEN = 1.3, DRAW_LEN = VIEW_LEN + 18;
 
-    // pose()'s straight entry/exit slide distance is scaled by Din/Dout, which
-    // buildShape() sizes to the sofa's own extent (the minimum distance that
-    // clears the turn without overlapping it). Keep TRAVEL at 1 so the couch
-    // starts/ends right at that natural resting point, close to the corner —
-    // computeTransform's camera fit (below) then hugs that tight sweep
-    // instead of zooming out for a long straightaway.
-    var TRAVEL = 1.0;
-    function poseShape(sh) {
-      if (!sh._poseShape) sh._poseShape = { phi: sh.phi, Din: sh.Din * TRAVEL, Dout: sh.Dout * TRAVEL, xyAt: sh.xyAt };
-      return sh._poseShape;
-    }
-
     function corridorPolyMath(sh, len) {
-      var phi = sh.phi, O = [Math.tan(phi / 2), 1];
-      var edx = Math.cos(phi), edy = -Math.sin(phi);
+      var O = [Math.tan(sh.theta / 2), 1];
+      var edx = Math.cos(sh.theta), edy = -Math.sin(sh.theta);
       return [[-len, 1], O, [O[0] + len * edx, O[1] + len * edy], [len * edx, len * edy], [0, 0], [-len, 0]];
     }
 
+    // t in [0,1] covers the slide in, the turn, and the slide out
     function couchVertsMath(sh, t) {
-      var pz = SofaMath.pose(t, poseShape(sh)), c = Math.cos(pz.th), s = Math.sin(pz.th), P = sh.poly, out = new Array(P.length);
-      for (var i = 0; i < P.length; i++) out[i] = [c * P[i][0] - s * P[i][1] + pz.vx, s * P[i][0] + c * P[i][1] + pz.vy];
-      return out;
+      var P = sh.pose(3 * t);
+      return sh.poly.map(function (z) { return sh.apply(P, z); });
     }
 
     function computeTransform(sh) {
@@ -80,9 +66,6 @@
       if (stroke) { ctx.lineWidth = lineWidth; ctx.strokeStyle = stroke; ctx.stroke(); }
     }
 
-    // Same palette as the deployed widget (widgets/optimal-couch_code.html
-    // render()): cream ground, wood-toned couch — not the dark navy scheme
-    // from the older unbundled src/couch/main.js.
     // Canvas can't use var(), so each color is read off the shared palette at
     // runtime; the fallbacks only apply if palette.css failed to load.
     function paletteColor(name, fallback) {
@@ -92,16 +75,15 @@
 
     var GROUND    = paletteColor('--color-cream', '#faf9f6');
     var CORRIDOR  = paletteColor('--color-cream-deep', '#f0ece3');
-    var EDGE      = paletteColor('--color-ink-faint', '#b0bec5');
-    var WOOD_RGB  = paletteColor('--color-wood-rgb', '166, 123, 91');
-    var WOOD_DEEP = paletteColor('--color-wood-deep', '#593302');
+    var EDGE      = paletteColor('--color-ink', '#37474f');
+    var SOFA_RGB  = '204, 102, 0'; // the three-phase color in the widget
 
     function render() {
       ctx.clearRect(0, 0, SIZE, SIZE);
       ctx.fillStyle = GROUND;
       ctx.fillRect(0, 0, SIZE, SIZE);
       drawPoly(corridorPolyMath(shape, DRAW_LEN), CORRIDOR, EDGE, 2.5);
-      drawPoly(couchVertsMath(shape, tau), 'rgba(' + WOOD_RGB + ', 0.92)', WOOD_DEEP, 1.7);
+      drawPoly(couchVertsMath(shape, tau), 'rgba(' + SOFA_RGB + ', 0.45)', 'rgb(' + SOFA_RGB + ')', 2.5);
     }
 
     var PAUSE_MS = 650; // hold at the end of the exit slide before looping back
@@ -116,7 +98,7 @@
       if (pausedAt != null) {
         if (t - pausedAt >= PAUSE_MS) { pausedAt = null; tau = 0; render(); }
       } else {
-        tau += dt * 0.24; // 50% faster than the full widget's default pace (0.16)
+        tau += dt * 0.24;
         if (tau >= 1) { tau = 1; pausedAt = t; }
         render();
       }
@@ -162,12 +144,10 @@
       if (link.classList.contains("is-revealed")) start(); else stop();
     }).observe(link, { attributes: true, attributeFilter: ["class"] });
 
-    // Solving the sofa family + extracting its boundary is the only non-trivial
-    // cost here; defer it so it never blocks first paint of the gallery.
+    // Deferred so it never blocks first paint of the gallery.
     setTimeout(function () {
       try {
-        SofaMath.buildFamily();
-        shape = SofaMath.buildShape(ALPHA);
+        shape = Sofa.build(THETA);
         xform = computeTransform(shape);
         render();
         canvas.hidden = false;

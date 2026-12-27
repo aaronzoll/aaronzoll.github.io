@@ -1,247 +1,292 @@
 /* ===========================================================================
-   sofa-math.js — generalized moving-sofa simulation core.
+   sofa-math.js: the optimal sofa for a unit-width hallway turning by theta.
 
-   Ported verbatim (algorithms unchanged) from the original self-contained
-   app and sofalib.mjs. Pure math + numerics, no rendering, no DOM.
-   Depends on a global COEF (js/coef.js) with the exact ODE coefficients.
+   Follows J. Anunrojwong, "The Moving Sofa Problem in Angled Hallways",
+   arXiv:2612.17938. Section/equation numbers below refer to that preprint.
+   Used by the widget (widgets/optimal-couch_code.html) and by the gallery
+   thumbnail (assets/js/couch-preview.js). No DOM, no dependencies.
 
-   Exposes globalThis.SofaMath = { PI, rad, mu, nu, integrate, solve,
-     resnorm, inRange, maskGrid, extractBoundary, buildFamily, solutionAt,
-     pose, buildShape, range() }.
+   Angles are radians; theta is the angle the hallway TURNS by, so 0 is a
+   straight hallway and pi a full reversal.
+
+     Sofa.PHI, Sofa.TH2, Sofa.THC       transition angles
+     Sofa.regime(theta)                 'one' | 'five' | 'three' | 'teardrop'
+     Sofa.area(theta)                   optimal area
+     Sofa.build(theta[, regime])        shape + motion, see finish()
+
+   Notation: s, c, tau = sin, cos, tan(theta/2). F, G are the normalized arm
+   lengths (f - tau)/s, (g - tau)/s. In the frame of the sofa, q is the path of
+   the hallway's inner corner; the sofa's boundary consists of
+     ca, cb   contacts with the two outer walls,
+     q        the core, touched by the inner corner,
+     EB, ED   the tails, touched by the two inner walls.
    =========================================================================== */
 (function (root) {
   "use strict";
-  var COEF = root.COEF;
-  if (!COEF) throw new Error("sofa-math.js: global COEF not found (load js/coef.js first)");
+  var PI = Math.PI, sin = Math.sin, cos = Math.cos;
 
-  var PI = Math.PI, rad = function (d) { return d * PI / 180; };
-  var mu = function (s) { return [Math.cos(s), Math.sin(s)]; };
-  var nu = function (s) { return [-Math.sin(s), Math.cos(s)]; };
-
-  /* ----- ODE right-hand side and RK4 phase integrator ----- */
-  function rhs(t, st, c, phi) {
-    var M = COEF[c].M(t, phi), b = COEF[c].b(t, phi);
-    return [st[2], st[3], M[0][0] * st[2] + M[0][1] * st[3] + b[0], M[1][0] * st[2] + M[1][1] * st[3] + b[1]];
+  function bisect(fn, a, b) {
+    var fa = fn(a);
+    for (var i = 0; i < 60; i++) {
+      var m = (a + b) / 2, fm = fn(m);
+      if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m;
+    }
+    return (a + b) / 2;
   }
-  function integPhase(t0, t1, st, c, phi, n, path) {
-    var h = (t1 - t0) / n, s = st.slice();
+
+  function rk4(rhs, t0, t1, y, n, visit) {
+    var h = (t1 - t0) / n, m = y.length;
+    function at(k, w) { var z = new Array(m); for (var j = 0; j < m; j++) z[j] = y[j] + w * k[j]; return z; }
     for (var i = 0; i < n; i++) {
-      var t = t0 + i * h; var k1 = rhs(t, s, c, phi);
-      var s2 = [s[0] + h / 2 * k1[0], s[1] + h / 2 * k1[1], s[2] + h / 2 * k1[2], s[3] + h / 2 * k1[3]]; var k2 = rhs(t + h / 2, s2, c, phi);
-      var s3 = [s[0] + h / 2 * k2[0], s[1] + h / 2 * k2[1], s[2] + h / 2 * k2[2], s[3] + h / 2 * k2[3]]; var k3 = rhs(t + h / 2, s3, c, phi);
-      var s4 = [s[0] + h * k3[0], s[1] + h * k3[1], s[2] + h * k3[2], s[3] + h * k3[3]]; var k4 = rhs(t + h, s4, c, phi);
-      s = [s[0] + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), s[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
-           s[2] + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]), s[3] + h / 6 * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3])];
-      if (path) path.push({ t: t + h, x: s[0], y: s[1] });
+      var t = t0 + i * h;
+      var k1 = rhs(t, y), k2 = rhs(t + h / 2, at(k1, h / 2)), k3 = rhs(t + h / 2, at(k2, h / 2)), k4 = rhs(t + h, at(k3, h));
+      var z = new Array(m);
+      for (var j = 0; j < m; j++) z[j] = y[j] + h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+      y = z;
+      if (visit) visit(t + h, y);
     }
-    return s;
-  }
-  var NTOT = 1100;
-  function integrate(phi, u, four, storePath) {
-    var bnds, cases;
-    if (four) { bnds = [0, u[2], u[3], phi - u[3], phi - u[2], phi]; cases = [1, 2, 3, 4, 5]; }
-    else { bnds = [0, u[2], phi / 2, phi - u[2], phi]; cases = [1, 2, 4, 5]; }
-    var st = [0, 0, u[0], u[1]]; var bS = [st.slice()]; var path = storePath ? [{ t: 0, x: 0, y: 0 }] : null;
-    for (var k = 0; k < cases.length; k++) {
-      var t0 = bnds[k], t1 = bnds[k + 1];
-      if (t1 - t0 < 1e-9) { bS.push(st.slice()); continue; }
-      st = integPhase(t0, t1, st, cases[k], phi, Math.max(6, Math.round(NTOT * (t1 - t0) / phi)), path); bS.push(st.slice());
-    }
-    return { bStates: bS, path: path };
+    return y;
   }
 
-  /* ----- boundary-value residual + damped-Newton solve ----- */
-  function contactB(t, st, phi) { var w = nu(t - phi), m = mu(t - phi), d = st[2] * w[0] + st[3] * w[1]; return [st[0] - d * m[0], st[1] - d * m[1]]; }
-  function residual(u, phi, four) {
-    var bS = integrate(phi, u, four, false).bStates, sa, sPB, sEnd, tPB;
-    if (four) { sa = bS[1]; sPB = bS[3]; sEnd = bS[5]; tPB = phi - u[3]; } else { sa = bS[1]; sPB = bS[2]; sEnd = bS[4]; tPB = phi / 2; }
-    var B = contactB(tPB, sPB, phi); return [sa[0] - B[0], sa[1] - B[1], sEnd[2] - u[0], sEnd[3] + u[1]];
+  /* ----- the arm equations (13.2) with the balance law of Section 13.1 -----
+     core: the inner corner touches; D, B: the corresponding tail touches. */
+  function armRates(s, c, F, G, core, D, B) {
+    var ra = ((core ? G : 0) + (B ? 1 : 0)) / (B ? 2 : 1);
+    var rb = ((core ? F : 0) + (D ? 1 : 0)) / (D ? 2 : 1);
+    return [(G + c * F + 1 - ra) / s, (rb - F - c * G - 1) / s];
   }
-  function solveLin(A, b) {
-    var n = b.length, M = A.map(function (r, i) { return r.concat([b[i]]); });
-    for (var c = 0; c < n; c++) {
-      var p = c; for (var r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
-      var tmp = M[c]; M[c] = M[p]; M[p] = tmp; var pv = M[c][c]; for (var k = c; k <= n; k++) M[c][k] /= pv;
-      for (var r2 = 0; r2 < n; r2++) { if (r2 !== c) { var f = M[r2][c]; for (var k2 = c; k2 <= n; k2++) M[r2][k2] -= f * M[c][k2]; } }
+
+  // Arms at the end of the first phase, from (13.7); lam = f'(0).
+  function firstPhase(th, lam, t) {
+    var s = sin(th), c = cos(th), tau = Math.tan(th / 2);
+    return [((1 + cos(t)) / (2 * s) + lam * sin(t) - tau) / s,
+            (-sin(t) / 2 - c * (1 + cos(t)) / (2 * s) + lam * sin(th - t) - tau) / s];
+  }
+
+  /* ----- three phases: one switch time t1, arms meet at the midpoint (13.11) ----- */
+  function lam3(th, t1) { return (1 - 2 * cos(th) - cos(t1)) / (2 * sin(th) * sin(t1)); }
+  function solveThree(th) {
+    var s = sin(th), c = cos(th);
+    var t1 = bisect(function (t) {
+      var y = rk4(function (_, y) { return armRates(s, c, y[0], y[1], true, true, true); },
+                  t, th / 2, firstPhase(th, lam3(th, t), t), 24);
+      return y[1] - y[0];
+    }, 1e-3, th / 2 - 1e-9);
+    return { lam: lam3(th, t1), phi: t1, psi: th - t1 };
+  }
+
+  /* ----- five phases: junction + the two matching moments (R, I) ----- */
+  function residual5(th, u) {
+    var lam = u[0], phi = u[1], psi = u[2], s = sin(th), c = cos(th), mid = th / 2, L = th - psi - phi;
+    var gerver = psi < mid, cut = gerver ? psi : th - psi, FG = firstPhase(th, lam, phi);
+    var y = rk4(function (t, y) {
+      var r = armRates(s, c, y[0], y[1], true, true, false), m = y[1] - 1;
+      return [r[0], r[1], m * cos(t - phi), m * sin(t - phi)];
+    }, phi, cut, [FG[0], FG[1], 0, 0], 40);
+    y = rk4(function (t, y) {
+      var r = armRates(s, c, y[0], y[1], true, !gerver, !gerver);
+      if (!gerver) return [r[0], r[1], 0, 0];
+      // the moment runs to theta - psi; past the midpoint G(t) = F(theta - t)
+      var m = y[1] - 1, n = y[0] - 1, v = th - t - phi;
+      return [r[0], r[1], m * cos(t - phi) + n * cos(v), m * sin(t - phi) + n * sin(v)];
+    }, cut, mid, y, 40);
+    return [y[1] - y[0], y[2] - s * FG[0], y[3] / (L * L)];
+  }
+  function solve3x3(A, b) {
+    function det(M) {
+      return M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) +
+             M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
     }
-    return M.map(function (r) { return r[n]; });
+    var d = det(A);
+    return [0, 1, 2].map(function (k) {
+      return det(A.map(function (row, i) { return row.map(function (v, j) { return j === k ? b[i] : v; }); })) / d;
+    });
   }
-  function nrm(R) { var m = 0; for (var i = 0; i < 4; i++) { var a = Math.abs(R[i]); if (!isFinite(a)) return Infinity; if (a > m) m = a; } return m; }
-  function inRange(u, phi, four) {
-    if (!(u[2] > 1e-5)) return false;
-    if (four) { if (!(u[2] < u[3])) return false; if (!(u[3] < phi / 2 - 1e-6)) return false; } else { if (!(u[2] < phi / 2 - 1e-6)) return false; }
-    return true;
-  }
-  function resnorm(u, phi, four) { return nrm(residual(u, phi, four)); }
-  function solve(u0, phi, four) {
-    var u = u0.slice(), nU = u.length, R = residual(u, phi, four), f = nrm(R);
-    for (var it = 0; it < 80 && f > 1e-12; it++) {
-      var eps = 1e-7, J = []; for (var i = 0; i < 4; i++) J.push(new Array(nU).fill(0));
-      for (var j = 0; j < nU; j++) { var up = u.slice(); up[j] += eps; var Rp = residual(up, phi, four); for (var i2 = 0; i2 < 4; i2++) J[i2][j] = (Rp[i2] - R[i2]) / eps; }
-      var d;
-      if (nU === 4) d = solveLin(J, R.map(function (x) { return -x; }));
-      else {
-        var A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], g = [0, 0, 0];
-        for (var a = 0; a < 3; a++) { for (var i3 = 0; i3 < 4; i3++) g[a] += J[i3][a] * R[i3]; for (var b = 0; b < 3; b++) { var sm = 0; for (var i4 = 0; i4 < 4; i4++) sm += J[i4][a] * J[i4][b]; A[a][b] = sm; } }
-        d = solveLin(A, g.map(function (x) { return -x; }));
+  function newton5(th, u) {
+    for (var it = 0; it < 12; it++) {
+      var R = residual5(th, u), e = Math.max(Math.abs(R[0]), Math.abs(R[1]), Math.abs(R[2]));
+      if (e < 1e-10) return u;
+      if (!(e < 1e3)) return null;
+      var J = [[], [], []];
+      for (var j = 0; j < 3; j++) {
+        var h = 1e-6, a = u.slice(), b = u.slice(); a[j] += h; b[j] -= h;
+        var Ra = residual5(th, a), Rb = residual5(th, b);
+        for (var i = 0; i < 3; i++) J[i][j] = (Ra[i] - Rb[i]) / (2 * h);
       }
-      if (d.some(function (x) { return !isFinite(x); })) break;
-      var lam = 1, imp = false;
-      for (var ls = 0; ls < 30; ls++) {
-        var un = u.map(function (v, i5) { return v + lam * d[i5]; });
-        if (inRange(un, phi, four)) { var Rn = residual(un, phi, four), fn = nrm(Rn); if (fn < f * (1 - 1e-4 * lam)) { u = un; R = Rn; f = fn; imp = true; break; } } lam *= 0.5;
+      var d = solve3x3(J, R);
+      u = u.map(function (v, i) { return v - d[i]; });
+    }
+    return e < 1e-7 ? u : null;
+  }
+
+  /* ----- transition angles ----- */
+  // phi*: the inner walls first touch the sofa (Lemma 8.6.1).
+  var PHI = bisect(function (t) { return t / Math.tan(t) - Math.log(1 + 2 * cos(t) - cos(t) * cos(t)); }, 0.5, 1.5);
+  // theta_2: five phases become three, where G = 1 at the switch.
+  var TH2 = bisect(function (t) { var u = solveThree(t); return firstPhase(t, u.lam, u.phi)[1] - 1; }, 1.911, 1.93);
+
+  /* Five-phase parameters, continued from Gerver's sofa in both directions.
+     Between nodes they are interpolated and then polished by Newton. */
+  var table = null;
+  function buildTable() {
+    var STEP = PI / 720, u, th;
+    function limitLow() { var s = sin(PHI), c = cos(PHI);     // one-phase arm: lam = G(0) + 1/s^2
+      return [(1 + c + Math.expm1(PHI * c / s) / c) / (s * s), 0, 0]; }
+    var up = [], down = [], start = newton5(PI / 2, [2.4206, 0.0392, 0.6813]), i;
+    for (u = start, i = 1; (th = PI / 2 + i * STEP) < TH2 - STEP / 4; i++) {
+      var pu = up.length > 1 ? extrap(up) : u;
+      if (!(u = newton5(th, pu))) break; up.push({ th: th, u: u });
+    }
+    for (u = start, i = 1; (th = PI / 2 - i * STEP) > PHI + STEP / 4; i++) {
+      var pd = down.length > 1 ? extrap(down) : u;
+      if (!(u = newton5(th, pd))) break; down.push({ th: th, u: u });
+    }
+    var w = solveThree(TH2);
+    table = [{ th: PHI, u: limitLow() }].concat(down.reverse(), [{ th: PI / 2, u: start }], up, [{ th: TH2, u: [w.lam, w.phi, w.psi] }]);
+  }
+  function extrap(a) { var p = a[a.length - 1].u, q = a[a.length - 2].u; return p.map(function (v, i) { return 2 * v - q[i]; }); }
+  function solveFive(th) {
+    if (!table) buildTable();
+    var i = 0; while (i < table.length - 2 && table[i + 1].th < th) i++;
+    var a = table[i], b = table[i + 1], w = (th - a.th) / (b.th - a.th);
+    var guess = a.u.map(function (v, j) { return v + w * (b.u[j] - v); });
+    if (i === 0) guess[1] = b.u[1] * w * w;                    // phi ~ psi^2 near phi*
+    var u = newton5(th, guess);
+    if (!u || !(u[1] > 0 && u[2] > u[1] && u[1] + u[2] < th)) u = guess;
+    return { lam: u[0], phi: u[1], psi: u[2] };
+  }
+
+  /* ----- pattern I: the sofa that turns with the corner ----- */
+  function patternI(th, kind) {
+    var s = sin(th), c = cos(th), tau = Math.tan(th / 2), u, G0;
+    if (kind === 'one') {
+      u = { phi: 0, psi: 0 };
+      G0 = (c + Math.expm1(th * c / s) / c) / (s * s);         // Section 8.4
+    } else {
+      u = kind === 'five' ? solveFive(th) : solveThree(th);
+      G0 = u.lam - 1 / (s * s);
+    }
+    var phi = u.phi, psi = u.psi, T = [], F = [], G = [], Q = [];
+    function push(t, y) { T.push(t); F.push(y[0]); G.push(y[1]); Q.push([y[2], y[3]]); }
+    var y = [c / (s * s), G0, -tau, 0], cuts = [0, phi, Math.min(psi, th - psi), Math.max(psi, th - psi), th - phi, th];
+    push(0, y);
+    var idx = [0];
+    for (var k = 0; k < 5; k++) {
+      var a = cuts[k], b = cuts[k + 1];
+      if (b - a > 1e-9) {
+        var mid = (a + b) / 2, core = mid > phi && mid < th - phi, D = mid < psi, B = mid > th - psi;
+        y = rk4(function (t, y) {
+          var r = armRates(s, c, y[0], y[1], core, D, B);
+          return [r[0], r[1], -y[1] * cos(th - t) - y[0] * cos(t), y[1] * sin(th - t) - y[0] * sin(t)];
+        }, a, b, y, Math.max(8, Math.ceil((b - a) * 90)), push);
       }
-      if (!imp) break;
+      idx.push(T.length - 1);
     }
-    return { u: u, f: f };
-  }
+    function EB(i) { var t = th - T[i]; return [Q[i][0] + s * F[i] * cos(t), Q[i][1] - s * F[i] * sin(t)]; }
+    function ED(i) { return [Q[i][0] - s * G[i] * cos(T[i]), Q[i][1] - s * G[i] * sin(T[i])]; }
+    function ca(i) { var p = EB(i), t = th - T[i]; return [p[0] + sin(t), p[1] + cos(t)]; }
+    function cb(i) { var p = ED(i); return [p[0] - sin(T[i]), p[1] + cos(T[i])]; }
 
-  /* ----- occupancy mask (intersection of rotated hallways) + area ----- */
-  function maskGrid(phi, u, four, N) {
-    var path = integrate(phi, u, four, true).path;
-    var sub = [], step = Math.max(1, Math.floor(path.length / 340));
-    for (var i = 0; i < path.length; i += step) sub.push(path[i]); sub.push(path[path.length - 1]);
-    var lo = [1e9, 1e9], hi = [-1e9, -1e9];
-    for (var s0 = 0; s0 < sub.length; s0++) { var p = sub[s0]; lo[0] = Math.min(lo[0], p.x); lo[1] = Math.min(lo[1], p.y); hi[0] = Math.max(hi[0], p.x); hi[1] = Math.max(hi[1], p.y); }
-    var sp = Math.sin(phi), cp = Math.cos(phi), pad = 1.25, mask, gx, gy, area = 0, bx0, bx1, by0, by1;
-    for (var tries = 0; tries < 7; tries++) {
-      bx0 = lo[0] - pad; bx1 = hi[0] + pad; by0 = lo[1] - pad; by1 = hi[1] + pad;
-      gx = new Float64Array(N); gy = new Float64Array(N);
-      for (var q = 0; q < N; q++) { gx[q] = bx0 + (bx1 - bx0) * q / (N - 1); gy[q] = by0 + (by1 - by0) * q / (N - 1); }
-      mask = new Uint8Array(N * N).fill(1);
-      for (var si = 0; si < sub.length; si++) {
-        var s = sub[si], t = s.t, c = Math.cos(t), sn = Math.sin(t), xx = s.x, xy = s.y;
-        for (var iy = 0; iy < N; iy++) {
-          var Y = gy[iy], base = iy * N;
-          for (var ix = 0; ix < N; ix++) {
-            var idx = base + ix; if (!mask[idx]) continue;
-            var dx = gx[ix] - xx, dy = Y - xy; var qx = c * dx + sn * dy, qy = -sn * dx + c * dy; var a1 = qy, a2 = qx * sp + qy * cp;
-            if (!(a1 <= 1 && a2 <= 1 && (a1 >= 0 || a2 >= 0))) mask[idx] = 0;
-          }
-        }
+    var n = T.length - 1, iPsi = psi <= th - psi ? idx[2] : idx[3], iB = psi <= th - psi ? idx[3] : idx[2], i, poly = [];
+    for (i = 0; i <= n; i++) poly.push(cb(i));
+    if (psi > 0) for (i = 0; i <= iPsi; i++) poly.push(ED(i));
+    for (i = idx[4]; i >= idx[1]; i--) poly.push(Q[i]);
+    if (psi > 0) for (i = iB; i <= n; i++) poly.push(EB(i));
+    for (i = 0; i <= n; i++) poly.push(ca(i));
+
+    return finish({
+      theta: th, regime: kind, poly: poly, turn: th, T: T, Q: Q, phi: phi, psi: psi,
+      // points of the sofa touched by the inner corner / inner walls at time t
+      contacts: function (t) {
+        var out = [], j = locate(T, t);
+        function mix(fn) { var p = fn(j.i), q = fn(j.i + 1); return [p[0] + j.w * (q[0] - p[0]), p[1] + j.w * (q[1] - p[1])]; }
+        if (t >= phi && t <= th - phi) out.push(mix(function (i) { return Q[i]; }));
+        if (psi > 0 && t <= psi) out.push(mix(ED));
+        if (psi > 0 && t >= th - psi) out.push(mix(EB));
+        return out;
       }
-      var touch = false; for (var e = 0; e < N; e++) { if (mask[e] || mask[(N - 1) * N + e] || mask[e * N] || mask[e * N + N - 1]) { touch = true; break; } }
-      var cnt = 0; for (var m2 = 0; m2 < N * N; m2++) cnt += mask[m2]; area = cnt * (gx[1] - gx[0]) * (gy[1] - gy[0]);
-      if (!touch) break; pad *= 1.7;
-    }
-    return { mask: mask, N: N, gx: gx, gy: gy, area: area, bx0: bx0, bx1: bx1, by0: by0, by1: by1 };
+    });
   }
 
-  /* ----- marching squares → largest boundary loop ----- */
-  function extractBoundary(mask, N, gx, gy) {
-    var segs = [];
-    var at = function (i, j) { return mask[j * N + i] ? 1 : 0; };
-    for (var j = 0; j < N - 1; j++) for (var i = 0; i < N - 1; i++) {
-      var bl = at(i, j), br = at(i + 1, j), tr = at(i + 1, j + 1), tl = at(i, j + 1);
-      var c = bl | (br << 1) | (tr << 2) | (tl << 3);
-      var eB = 'H' + i + ',' + j, eT = 'H' + i + ',' + (j + 1), eL = 'V' + i + ',' + j, eR = 'V' + (i + 1) + ',' + j;
-      switch (c) {
-        case 1: segs.push([eB, eL]); break; case 2: segs.push([eB, eR]); break; case 3: segs.push([eL, eR]); break;
-        case 4: segs.push([eR, eT]); break; case 5: segs.push([eB, eL]); segs.push([eR, eT]); break;
-        case 6: segs.push([eB, eT]); break; case 7: segs.push([eL, eT]); break; case 8: segs.push([eL, eT]); break;
-        case 9: segs.push([eB, eT]); break; case 10: segs.push([eB, eR]); segs.push([eL, eT]); break;
-        case 11: segs.push([eR, eT]); break; case 12: segs.push([eL, eR]); break; case 13: segs.push([eB, eR]); break;
-        case 14: segs.push([eB, eL]); break;
-      }
+  /* ----- pattern II: the teardrop, turning against the corner (Def. 14.1.2) ----- */
+  function teardropConsts(th) {
+    var c = cos(th), s = sin(th), g = PI - th, sh = Math.sqrt(4 - c * c), nu = sh / s, chi = (2 + c) / sh, X = nu * g / 2;
+    return { c: c, s: s, g: g, sh: sh, nu: nu, chi: chi, X: X, r0: 1 / (2 + c),
+             m: -3 * c / (2 * (2 + c) * s * s * (cos(X) + chi * sin(X))) };
+  }
+  function teardropArea(th) {                                   // (14.1)
+    var k = teardropConsts(th), a = -k.c, b = 2 - a, n = b + k.sh / Math.tan(k.X);
+    return ((1 + 2 * a) / 4 + k.g * k.s / b + 3 * a * a / (2 * b * n)) / k.s;
+  }
+  function teardrop(th) {
+    var k = teardropConsts(th), g = k.g, N = 160, h = g / N, A = [[0, 0]], Q = [], T = [], i;
+    function rho(t) { var x = k.nu * (t - g / 2); return k.r0 + k.m * (cos(x) + k.chi * sin(x)); }
+    function dA(t) { var r = rho(t), v = PI - g + t; return [r * cos(v), r * sin(v)]; }
+    for (i = 0; i < N; i++) {
+      var p = dA(i * h), q = dA((i + 0.5) * h), r = dA((i + 1) * h), z = A[i];
+      A.push([z[0] + h / 6 * (p[0] + 4 * q[0] + r[0]), z[1] + h / 6 * (p[1] + 4 * q[1] + r[1])]);
     }
-    var pos = function (key) { var t = key[0]; var parts = key.slice(1).split(','); var i = +parts[0], j = +parts[1]; return t === 'H' ? [(gx[i] + gx[i + 1]) / 2, gy[j]] : [gx[i], (gy[j] + gy[j + 1]) / 2]; };
-    var adj = new Map();
-    for (var q = 0; q < segs.length; q++) { var a = segs[q][0], b = segs[q][1]; (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); }
-    var used = new Set(), best = [];
-    var keys = Array.from(adj.keys());
-    for (var ki = 0; ki < keys.length; ki++) {
-      var start = keys[ki]; if (used.has(start)) continue;
-      var loop = [], cur = start, prev = null;
-      while (cur && !used.has(cur)) {
-        used.add(cur); loop.push(cur);
-        var nb = adj.get(cur) || [], nxt = null;
-        for (var n2 = 0; n2 < nb.length; n2++) { if (nb[n2] !== prev && !used.has(nb[n2])) { nxt = nb[n2]; break; } }
-        if (!nxt) { for (var n3 = 0; n3 < nb.length; n3++) { if (nb[n3] !== prev) { nxt = nb[n3]; break; } } if (nxt && used.has(nxt)) break; }
-        prev = cur; cur = nxt;
-      }
-      if (loop.length > best.length) best = loop;
+    for (i = 0; i <= N; i++) {                                  // q = A - e1 + s rhoC v1
+      var t = i * h, e = PI / 2 - g + t, w = k.s * rho(g - t);
+      T.push(t); Q.push([A[i][0] - cos(e) - w * sin(e), A[i][1] - sin(e) + w * cos(e)]);
     }
-    return best.map(pos);
+    var C = A.map(function (_, i) { var p = A[N - i]; return [p[0], -p[1]]; });
+    // Time runs backwards: the hallway goes from t = gamma to t = 0.
+    var RT = T.map(function (t) { return t; }), RQ = Q.slice().reverse();
+    return finish({
+      theta: th, regime: 'teardrop', poly: Q.concat(C, A), turn: -g, T: RT, Q: RQ,
+      contacts: function (t) { var j = locate(RT, t), p = RQ[j.i], q = RQ[j.i + 1]; return [[p[0] + j.w * (q[0] - p[0]), p[1] + j.w * (q[1] - p[1])]]; }
+    });
   }
 
-  /* ----- solution family via continuation from the Gerver seed ----- */
-  var cache = {}; var AMIN = 30, AMAX = 170, CROSS = 102;
-  function buildFamily() {
-    cache = {}; AMIN = 30; AMAX = 170; CROSS = 102;
-    var g = solve([0.0001, 1.4205, 0.0392, 0.6815], PI - rad(90), true);
-    cache[90] = { u: g.u.slice(), four: true };
-    var uu = g.u.slice(), four = true;
-    for (var al = 91; al <= 176; al++) {
-      var phi = PI - rad(al);
-      if (four) { var un = solve(uu, phi, true).u; if (un[3] < phi / 2 - 1e-3) { uu = un; } else { four = false; CROSS = al; uu = solve([un[0], un[1], un[2]], phi, false).u; } }
-      else uu = solve(uu, phi, false).u;
-      if (resnorm(uu, phi, four) > 1e-6 || !inRange(uu, phi, four)) { AMAX = al - 1; break; }
-      cache[al] = { u: uu.slice(), four: four }; AMAX = al;
+  /* ----- motion -----
+     World frame: inner corner at the origin, first arm {0 <= y <= 1} to the
+     left, second arm leaving in direction (cos theta, -sin theta).
+     pose(u) for u in [0,3]: slide in on [0,1], turn on [1,2], slide out on
+     [2,3]. A sofa point z goes to R(rot)(z - q) + shift. */
+  function locate(T, t) {
+    var lo = 0, hi = T.length - 1;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (T[m] <= t) lo = m; else hi = m; }
+    return { i: lo, w: Math.max(0, Math.min(1, (t - T[lo]) / ((T[hi] - T[lo]) || 1))) };
+  }
+  function finish(S) {
+    var th = S.theta, dir = [cos(th), -sin(th)], sgn = S.turn < 0 ? -1 : 1, span = Math.abs(S.turn);
+    S.area = Math.abs(S.poly.reduce(function (acc, p, i, P) { var q = P[(i + 1) % P.length]; return acc + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+    function turned(t) {
+      var j = locate(S.T, t), a = S.Q[j.i], b = S.Q[j.i + 1];
+      return { t: t, rot: -sgn * t, q: [a[0] + j.w * (b[0] - a[0]), a[1] + j.w * (b[1] - a[1])], shift: [0, 0] };
     }
-    var ud = g.u.slice();
-    for (var al2 = 89; al2 >= 20; al2--) {
-      var phi2 = PI - rad(al2); ud = solve(ud, phi2, true).u;
-      if (resnorm(ud, phi2, true) > 1e-6 || !inRange(ud, phi2, true)) { AMIN = al2 + 1; break; }
-      cache[al2] = { u: ud.slice(), four: true }; AMIN = al2;
-    }
-    return { AMIN: AMIN, AMAX: AMAX, CROSS: CROSS };
-  }
-  function solutionAt(alpha) {
-    var lo = Math.floor(alpha), hi = Math.ceil(alpha), cl = cache[lo], ch = cache[hi];
-    if (cl && ch && cl.four === ch.four) { var w = alpha - lo; return { phi: PI - rad(alpha), four: cl.four, u: cl.u.map(function (v, i) { return v * (1 - w) + ch.u[i] * w; }) }; }
-    var e = cl || ch || cache[Math.max(AMIN, Math.min(AMAX, Math.round(alpha)))];
-    return { phi: PI - rad(alpha), four: e.four, u: e.u.slice() };
-  }
-  function range() { return { AMIN: AMIN, AMAX: AMAX, CROSS: CROSS }; }
-
-  /* ----- kinematics: pose T_t(S)=R_{-t}(S - x(t)); straight slides before/after ----- */
-  function pose(tau, st) {
-    var a1 = 0.16, a2 = 0.84, phi = st.phi;
-    if (tau <= a1) { var f = tau / a1; return { th: 0, vx: -st.Din * (1 - f), vy: 0 }; }
-    if (tau <= a2) { var t = phi * (tau - a1) / (a2 - a1); var xy = st.xyAt(t); var th = -t, c = Math.cos(-t), s = Math.sin(-t); return { th: th, vx: c * (-xy[0]) - s * (-xy[1]), vy: s * (-xy[0]) + c * (-xy[1]) }; }
-    var xy2 = st.xyAt(phi); var c2 = Math.cos(-phi), s2 = Math.sin(-phi);
-    var v0x = c2 * (-xy2[0]) - s2 * (-xy2[1]), v0y = s2 * (-xy2[0]) + c2 * (-xy2[1]);
-    var f2 = (tau - a2) / (1 - a2), D = st.Dout * f2, edx = Math.cos(phi), edy = -Math.sin(phi);
-    return { th: -phi, vx: v0x + D * edx, vy: v0y + D * edy };
-  }
-
-  /* ----- per-alpha geometry bundle (shape, area, motion sampler, hallway minima) ----- */
-  function buildShape(alpha) {
-    var sol = solutionAt(alpha), phi = sol.phi, u = sol.u, four = sol.four;
-    var path = integrate(phi, u, four, true).path;
-    var Tarr = path.map(function (p) { return p.t; }), Xarr = path.map(function (p) { return p.x; }), Yarr = path.map(function (p) { return p.y; }), NL = Tarr.length;
-    var xyAt = function (t) {
-      if (t <= Tarr[0]) return [Xarr[0], Yarr[0]]; if (t >= Tarr[NL - 1]) return [Xarr[NL - 1], Yarr[NL - 1]];
-      var lo = 0, hi = NL - 1; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (Tarr[m] <= t) lo = m; else hi = m; }
-      var w = (t - Tarr[lo]) / (Tarr[hi] - Tarr[lo]); return [Xarr[lo] + w * (Xarr[hi] - Xarr[lo]), Yarr[lo] + w * (Yarr[hi] - Yarr[lo])];
+    S.apply = function (P, z) {
+      var c = cos(P.rot), s = sin(P.rot), x = z[0] - P.q[0], y = z[1] - P.q[1];
+      return [c * x - s * y + P.shift[0], s * x + c * y + P.shift[1]];
     };
-    var M = maskGrid(phi, u, four, alpha > 150 ? 260 : 230);
-    var poly = extractBoundary(M.mask, M.N, M.gx, M.gy), area = M.area;
-    var Din = M.bx1 + 0.8, Dout = (M.bx1 - M.bx0) + 0.8;
-    var st0 = { phi: phi, Din: Din, Dout: Dout, xyAt: xyAt };
-    var SX0 = 1e9, SX1 = -1e9, SY0 = 1e9, SY1 = -1e9, maxExit = -1e9;
-    var edx = Math.cos(phi), edy = -Math.sin(phi), samp = []; for (var i = 0; i < poly.length; i += 5) samp.push(poly[i]);
-    for (var k = 0; k <= 32; k++) {
-      var pz = pose(k / 32, st0), cth = Math.cos(pz.th), sth = Math.sin(pz.th);
-      for (var pI = 0; pI < samp.length; pI++) {
-        var pp = samp[pI]; var wx = cth * pp[0] - sth * pp[1] + pz.vx, wy = sth * pp[0] + cth * pp[1] + pz.vy;
-        if (wx < SX0) SX0 = wx; if (wx > SX1) SX1 = wx; if (wy < SY0) SY0 = wy; if (wy > SY1) SY1 = wy;
-        var pr = wx * edx + wy * edy; if (pr > maxExit) maxExit = pr;
-      }
-    }
-    var minLin = Math.max(3, -SX0 + 0.5), minLout = Math.max(3, maxExit + 0.5);
-    return {
-      phi: phi, four: four, u: u, poly: poly, area: area, xyAt: xyAt,
-      Din: Din, Dout: Dout, minLin: minLin, minLout: minLout,
-      swept: { SX0: SX0, SX1: SX1, SY0: SY0, SY1: SY1, maxExit: maxExit }
+    var P0 = turned(0), P1 = turned(span), inn = 0, out = 0;
+    S.poly.forEach(function (z) {
+      inn = Math.max(inn, S.apply(P0, z)[0]);
+      var p = S.apply(P1, z); out = Math.max(out, -(p[0] * dir[0] + p[1] * dir[1]));
+    });
+    S.slideIn = inn + 0.25; S.slideOut = out + 0.25;            // rest clear of the corner
+    S.pose = function (u) {
+      var P;
+      if (u < 1) { P = turned(0); P.t = null; P.shift = [-(1 - u) * S.slideIn, 0]; return P; }
+      if (u <= 2) return turned((u - 1) * span);
+      P = turned(span); P.t = null; P.shift = [(u - 2) * S.slideOut * dir[0], (u - 2) * S.slideOut * dir[1]];
+      return P;
     };
+    return S;
   }
 
-  root.SofaMath = {
-    PI: PI, rad: rad, mu: mu, nu: nu,
-    integrate: integrate, solve: solve, resnorm: resnorm, inRange: inRange,
-    maskGrid: maskGrid, extractBoundary: extractBoundary,
-    buildFamily: buildFamily, solutionAt: solutionAt, range: range,
-    pose: pose, buildShape: buildShape
-  };
+  function areaOne(th) { var s = sin(th), c = cos(th); return (Math.exp(th * c / s) - s * s) / (s * c * c) - th / c; }
+
+  // theta_c: the three-phase sofa and the teardrop have equal area.
+  var THC = bisect(function (t) { return patternI(t, 'three').area - teardropArea(t); }, 2.36, 2.41);
+
+  function regime(th) { return th <= PHI ? 'one' : th < TH2 ? 'five' : th <= THC ? 'three' : 'teardrop'; }
+  function build(th, kind) { kind = kind || regime(th); return kind === 'teardrop' ? teardrop(th) : patternI(th, kind); }
+  function area(th) {
+    var k = regime(th);
+    return k === 'one' ? areaOne(th) : k === 'teardrop' ? teardropArea(th) : build(th, k).area;
+  }
+
+  root.Sofa = { PHI: PHI, TH2: TH2, THC: THC, regime: regime, build: build, area: area };
 })(typeof window !== "undefined" ? window : globalThis);
