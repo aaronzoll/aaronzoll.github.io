@@ -111,12 +111,8 @@ body { font-size: 18px; line-height: 1.4; }
     });
     view = [x0, x1, y0, y1];
 
-    var text = 'Turning by <b>' + (angle === TIE ? angle.toFixed(3) : +angle.toFixed(1)) + '°</b>, the largest sofa has area <b>' +
-               Sofa.area(th).toFixed(4) + '</b>. ';
-    if (angle === TIE) text += 'The hardest corner: two different sofas tie.';
-    else if (angle === 90) text += 'This is Gerver’s sofa.';
-    else if (shape.regime === 'teardrop') text += 'It comes out back first.';
-    info.innerHTML = text;
+    info.innerHTML = 'Turning by <b>' + (angle === TIE ? angle.toFixed(3) : +angle.toFixed(1)) + '°</b>, the largest sofa has area <b>' +
+               Sofa.area(th).toFixed(4) + '</b>.';
   }
 
   var scale = 1, ox = 0, oy = 0;
