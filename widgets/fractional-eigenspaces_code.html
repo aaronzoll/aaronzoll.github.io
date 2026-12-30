@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eigenspaces of the fractional Fourier transform</title>
+<link rel="stylesheet" href="/assets/css/themes/widget-theme.css">
+<link rel="stylesheet" href="/widgets/src/dft/dft.css">
+<style>
+#fig { display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+#circle, #part { display: block; width: 100%; height: 340px; }
+#circle a, #bars { cursor: pointer; }
+#bars { display: block; width: 100%; height: 170px; }
+@media (max-width: 700px) { #fig { grid-template-columns: minmax(0, 1fr); } #circle { height: 270px; } #part { height: 220px; } }
+</style>
+</head>
+<body>
+<div class="w-plate">
+  <div class="w-bar">
+    <label class="w-group"><span class="w-label">Angle</span>
+      <select id="q"><option value="2">θ = π</option><option value="3">θ = 2π/3</option><option value="4">θ = π/2, the Fourier transform</option><option value="6" selected>θ = π/3</option><option value="8">θ = π/4</option></select></label>
+    <label class="w-group"><span class="w-label">Signal</span>
+      <select id="signal"><option value="rect">Rect</option><option value="tri">Triangle</option><option value="pair">Two pulses</option><option value="shift" selected>Shifted Gaussian</option></select></label>
+  </div>
+  <div id="fig" class="w-figure"><svg id="circle" role="group" aria-label="The eigenvalues on the unit circle. Click one to select it."></svg><svg id="part" role="img" aria-label="The part of the signal in the selected eigenspace"></svg></div>
+  <div class="readout"><p id="info" aria-live="polite"></p></div>
+  <svg id="bars" aria-hidden="true"></svg>
+</div>
+<script src="/widgets/src/dft/frft-math.js"></script>
+<script src="/widgets/src/dft/dft-ui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const { $, svg } = UI, PI = Math.PI, MAX = 48;
+  const n = 1201, L = 5, xs = Float64Array.from({ length: n }, (_, j) => (j - 600) / 120);   // the trapezoid rule on this grid resolves the jumps
+  let q = 6, r = 1, parts, share, g0, c;
+  const color = k => UI.css(UI.phase(-2 * PI * k / q));
+
+  function compute() {
+    q = +$('q').value; r = Math.min(r, q - 1);
+    const s = FrFT.SIGNALS[$('signal').value], spec = s.spec(s.def), F = [];
+    for (let k = 0; k < q; k++) { const R = new Float64Array(n), I = new Float64Array(n); FrFT.exact(spec, 2 * PI * k / q, xs, R, I); F.push([R, I]); }
+    g0 = F[0][0];
+    // G_r g = (1/q) sum_k e^{2 pi i r k / q} F_{k theta} g
+    // which is real, because g and the Hermite functions are
+    parts = F.map((_, p) => {
+      const R = new Float64Array(n);
+      F.forEach((f, k) => { const a = Math.cos(2 * PI * p * k / q) / q, b = Math.sin(2 * PI * p * k / q) / q; for (let j = 0; j < n; j++) R[j] += a * f[0][j] - b * f[1][j]; });
+      return R;
+    });
+    // |G_r g|^2 = <G_r g, g>
+    const E = g0.reduce((a, v) => a + v * v, 0);
+    share = parts.map(p => p.reduce((a, v, j) => a + v * g0[j], 0) / E);
+    if (share[r] < .005) r = share.indexOf(Math.max(...share));
+    c = FrFT.coefficients(x => { const t = Math.abs(x); return { rect: t < .5 ? 1 : 0, tri: Math.max(0, 1 - t), pair: Math.abs(t - 1) < .25 ? 1 : 0, shift: Math.exp(-PI * (x - 1.5) * (x - 1.5)) }[$('signal').value]; }, MAX);
+  }
+
+  // e^{-2 pi i k / q} in lowest terms
+  function name(k) {
+    if (4 * k % q === 0) return ['1', '−i', '−1', 'i'][4 * k / q];
+    let a = 2 * k, b = q; const gcd = (u, v) => v ? gcd(v, u % v) : u, d = gcd(a, b); a /= d; b /= d;
+    return ['e', '−' + (a > 1 ? a : '') + 'iπ/' + b];
+  }
+  const html = k => { const t = name(k); return Array.isArray(t) ? '<i>e</i><sup>' + t[1].replace('i', '<i>i</i>') + '</sup>' : t.replace('i', '<i>i</i>'); };
+
+  function draw() {
+    const s = $('circle'); s.textContent = '';
+    const cx = s.clientWidth / 2, cy = s.clientHeight / 2, R = Math.min(cx, cy) - 62;
+    svg(s, 'circle', { cx, cy, r: R, fill: 'none', stroke: '#b0bec5', 'stroke-width': 1.5 });
+    for (let k = 0; k < q; k++) {
+      const a = -2 * PI * k / q, x = cx + R * Math.cos(a), y = cy - R * Math.sin(a), d = 7 + 20 * Math.sqrt(Math.max(0, share[k]));
+      const e = svg(s, 'a', { tabindex: 0, role: 'button', 'aria-label': 'Eigenvalue ' + [].concat(name(k)).join(' to the ') });
+      svg(e, 'circle', { cx: x, cy: y, r: 27, fill: '#fff', 'fill-opacity': 0 });
+      svg(e, 'circle', { cx: x, cy: y, r: d, fill: color(k), 'fill-opacity': k === r ? 1 : .4, stroke: k === r ? '#fff' : 'none', 'stroke-width': 1.75 });
+      const t = svg(e, 'text', { 'class': 'name', x: x + (d + 8) * Math.cos(a), y: y - (d + 12) * Math.sin(a) + 5, 'text-anchor': Math.abs(Math.cos(a)) < .3 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end', style: 'fill:' + color(k) });
+      const l = name(k); if (Array.isArray(l)) { t.textContent = 'e'; svg(t, 'tspan', { dy: -6, 'font-size': '12' }, l[1]); } else t.textContent = l;
+      const pick = () => { r = k; draw(); };
+      e.addEventListener('click', pick); e.addEventListener('keydown', v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); pick(); $('circle').querySelectorAll('a')[k].focus(); } });
+    }
+    const A = parts[r], i0 = 120, sl = v => v.subarray(i0, n - i0);
+    UI.plot($('part'), { x: sl(xs), y: [-1.15, 1.15], ticks: [-3, -2, -1, 0, 1, 2, 3].map(t => [t, UI.num(t, 0)]),
+      curves: [{ v: sl(g0), color: '#b0bec5', width: 1.5 }]
+        .concat([{ v: sl(A), color: color(r), width: 2.25 }]),
+      names: [['signal', '#90a4ae'], ['part', color(r)]] });
+    $('info').innerHTML = 'The part with eigenvalue <b style="color:' + color(r) + '">' + html(r) + '</b> uses the Hermite functions <b>' + [0, 1, 2].map(j => r + j * q).join(', ') + ', …</b> and holds <b>' + Math.round(100 * share[r]) + '%</b> of the energy.';
+    // coefficients |c_m| of the signal
+    const b = $('bars'); b.textContent = '';
+    const W = b.clientWidth, H = b.clientHeight - 24, w = W / MAX, top = Math.max(...c.map(Math.abs));
+    svg(b, 'line', { 'class': 'grid', x1: 0, x2: W, y1: H, y2: H });
+    c.forEach((v, m) => {
+      const h = Math.max(1.5, (H - 8) * Math.abs(v) / top);
+      svg(b, 'rect', { x: m * w + 1, y: H - h, width: w - 2, height: h, fill: color(m % q), 'fill-opacity': m % q === r ? 1 : .28 });
+      if (m % 8 === 0) svg(b, 'text', { x: (m + .5) * w, y: H + 19, 'text-anchor': 'middle' }, m);
+    });
+  }
+  $('bars').addEventListener('click', e => { const b = $('bars').getBoundingClientRect(); r = Math.min(MAX - 1, Math.floor((e.clientX - b.left) / b.width * MAX)) % q; draw(); });
+  ['q', 'signal'].forEach(id => $(id).addEventListener('change', () => { compute(); draw(); }));
+  compute(); UI.start(draw);
+})();
+</script>
+</body>
+</html>

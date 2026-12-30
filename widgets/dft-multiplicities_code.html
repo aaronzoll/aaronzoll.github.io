@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eigenvalue multiplicities of the DFT</title>
+<link rel="stylesheet" href="/assets/css/themes/widget-theme.css">
+<link rel="stylesheet" href="/widgets/src/dft/dft.css">
+<style>
+#circle { height: 330px; }
+#orders { display: block; width: 100%; height: 215px; cursor: pointer; touch-action: pan-y; }
+.on-plot { margin-left: 24px; width: calc(100% - 24px); }
+@media (max-width: 700px) { #circle.two { height: 560px; } }
+</style>
+</head>
+<body>
+<div class="w-plate">
+  <div class="w-bar">
+    <label class="w-group"><span class="w-label">Transform</span>
+      <select id="dim"><option value="1">1D, vectors of length N</option><option value="2">2D, N × N images</option></select></label>
+  </div>
+  <svg id="circle" class="w-figure" role="img" aria-label="The four eigenvalues on the unit circle with their multiplicities"></svg>
+  <div class="readout"><p id="info" aria-live="polite"></p></div>
+  <svg id="orders" aria-hidden="true"></svg>
+  <input id="N" class="slider on-plot" type="range" min="1" max="32" value="11" aria-label="Size N">
+</div>
+<script src="/widgets/src/dft/dft-math.js"></script>
+<script src="/widgets/src/dft/dft-ui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const { $, svg, COLOR, NAME, INK } = UI, NMAX = 32, AT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const eig = m => DFTMath.ORDER_TO_EIG[m % 4];
+  let N = 11, two = false;
+
+  function counts() {
+    const c = [0, 0, 0, 0], M = DFTMath.indexSet(N);
+    if (two) M.forEach(m => M.forEach(n => c[eig(m + n)]++)); else M.forEach(m => c[eig(m)]++);
+    return c;
+  }
+
+  function drawCircle(c) {
+    const s = $('circle'); s.classList.toggle('two', two); s.textContent = '';
+    const W = s.clientWidth, H = s.clientHeight, narrow = W < 600;
+    const R = 92, half = narrow ? W / 2 : W / 4, cx = two ? half : W / 2, cy = two && narrow ? H / 4 + 10 : H / 2;
+    svg(s, 'circle', { cx, cy, r: R, fill: 'none', stroke: '#b0bec5', 'stroke-width': 1.5 });
+    const total = c.reduce((a, b) => a + b);
+    AT.forEach((p, k) => {
+      const x = cx + R * p[0], y = cy - R * p[1], r = c[k] ? 14 + 34 * Math.sqrt(c[k] / total) : 14;
+      svg(s, 'circle', { cx: x, cy: y, r, fill: c[k] ? COLOR[k] : '#fff', stroke: c[k] ? '#fff' : COLOR[k], 'stroke-width': 1.75 });
+      svg(s, 'text', { 'class': 'name', x, y: y + 6, 'text-anchor': 'middle', style: 'fill:' + (c[k] ? '#fff' : COLOR[k]) }, c[k]);
+      svg(s, 'text', { 'class': 'name', x: x + p[0] * (r + 10) + (p[0] ? 0 : r + 10), y: y + 5, 'text-anchor': p[0] < 0 ? 'end' : 'start', style: 'fill:' + COLOR[k] }, NAME[k]);
+    });
+    if (!two) return;
+    // the products u_m u_n^T, one cell for each pair of orders
+    const M = DFTMath.indexSet(N), side = narrow ? Math.min(W - 60, H / 2 - 50) : H - 66, q = side / N;
+    const x0 = narrow ? (W - side) / 2 : 0.72 * W - side / 2, y0 = narrow ? H / 2 + 12 : 22, gap = q > 5 ? 1 : 0;
+    M.forEach((m, a) => M.forEach((n, b) => svg(s, 'rect', { x: x0 + b * q, y: y0 + a * q, width: q - gap, height: q - gap, fill: COLOR[eig(m + n)], 'fill-opacity': .75 })));
+    svg(s, 'text', { x: x0 + side / 2, y: y0 + side + 22, 'text-anchor': 'middle', 'font-style': 'italic' }, 'n');
+    svg(s, 'text', { x: x0 - 16, y: y0 + side / 2 + 5, 'text-anchor': 'middle', 'font-style': 'italic' }, 'm');
+  }
+
+  // column N holds the orders m of the eigenvectors, colored by the eigenvalue (-i)^m
+  const LEFT = 24;
+  function drawOrders() {
+    const s = $('orders'); s.textContent = '';
+    const W = s.clientWidth - LEFT, H = s.clientHeight - 22, w = W / NMAX, h = (H - 4) / (NMAX + 1);
+    for (let n = 1; n <= NMAX; n++) {
+      DFTMath.indexSet(n).forEach(m => svg(s, 'rect', { x: LEFT + (n - 1) * w + 1, y: H - (m + 1) * h, width: w - 2, height: h - 1, fill: COLOR[eig(m)], 'fill-opacity': n === N ? 1 : .32 }));
+      if (n === 1 || n % 4 === 0) svg(s, 'text', { x: LEFT + (n - .5) * w, y: H + 18, 'text-anchor': 'middle' }, n);
+    }
+    [0, 8, 16, 24, 32].forEach(m => svg(s, 'text', { x: LEFT - 6, y: H - m * h + 2, 'text-anchor': 'end' }, m));
+  }
+
+  function draw() {
+    const c = counts();
+    drawCircle(c); drawOrders();
+    $('info').innerHTML = 'For <b><i>N</i> = ' + N + '</b>, the eigenvalues ' + UI.LAM.map((l, k) => '<b style="color:' + COLOR[k] + '">' + l + '</b>').join(', ') +
+      ' have multiplicities ' + c.map((v, k) => '<b style="color:' + COLOR[k] + '">' + v + '</b>').join(', ') + '.';
+  }
+  const set = n => { N = Math.max(1, Math.min(NMAX, n)); $('N').value = N; draw(); };
+  $('N').addEventListener('input', e => set(+e.target.value));
+  $('dim').addEventListener('change', e => { two = e.target.value === '2'; draw(); });
+  UI.drag($('orders'), (x, y, first, r) => set(Math.ceil((x - LEFT) / (r.width - LEFT) * NMAX)));
+  UI.start(draw);
+})();
+</script>
+</body>
+</html>

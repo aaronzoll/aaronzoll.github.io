@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The fractional Fourier transform</title>
+<link rel="stylesheet" href="/assets/css/themes/widget-theme.css">
+<link rel="stylesheet" href="/widgets/src/dft/dft.css">
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+#fig { position: relative; height: 430px; }
+#fig canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+#fig canvas:active { cursor: grabbing; }
+.lab { font-size: 16px; color: var(--ink-mute); white-space: nowrap; }
+#key { position: absolute; right: 8px; top: 8px; width: 104px; height: 104px; pointer-events: none; }
+#fail { position: absolute; inset: 0; padding: 2rem; text-align: center; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.pair svg { height: 175px; cursor: pointer; touch-action: pan-y; }
+.pair .slider { width: calc(100% - 15px); margin-left: 7.5px; }
+@media (max-width: 700px) { #fig { height: 330px; } .pair { grid-template-columns: minmax(0, 1fr); gap: 10px; } .pair svg { height: 140px; } }
+</style>
+</head>
+<body>
+<div class="w-plate">
+  <div class="w-bar">
+    <label class="w-group"><span class="w-label">Signal</span><select id="signal"></select></label>
+    <label class="w-group" id="parBox"><span class="w-label" id="parName"></span><input id="par" type="range"></label>
+    <label class="w-group" id="exprBox" hidden><span class="w-label"><i>g</i>(<i>x</i>) =</span><input id="expr" type="text" value="rect(x) + psi(3, x)" spellcheck="false" autocomplete="off"></label>
+    <label class="w-group"><span class="w-label">Height</span>
+      <select id="mode"><option value="abs">Magnitude</option><option value="re">Real part</option><option value="im">Imaginary part</option></select></label>
+    <label class="w-group"><span class="w-label">Transform</span>
+      <select id="engine"><option value="0">Continuous</option><option value="32">Discrete, N = 32</option><option value="64">Discrete, N = 64</option><option value="128">Discrete, N = 128</option></select></label>
+  </div>
+  <div id="fig" class="w-figure" role="img" aria-label="The surface of the fractional transforms of g over x and the angle. Drag to rotate."><svg id="key"></svg><p id="fail" hidden>The 3D view needs WebGL, which this browser has turned off. The two plots below still work.</p></div>
+  <div class="readout"><p id="info" aria-live="polite"></p><button id="play" type="button">Play</button></div>
+  <div class="pair">
+    <div><div class="cap" id="capX"></div><svg id="plotX" class="w-figure" aria-hidden="true"></svg><input id="x" class="slider" type="range" min="0" max="1000" value="560" aria-label="Position x"></div>
+    <div><div class="cap" id="capT"></div><svg id="plotT" class="w-figure" aria-hidden="true"></svg><input id="t" class="slider" type="range" min="0" max="1000" value="250" aria-label="Angle theta"></div>
+  </div>
+</div>
+<script src="/widgets/src/dft/dft-math.js"></script>
+<script src="/widgets/src/dft/frft-math.js"></script>
+<script src="/widgets/src/dft/dft-ui.js"></script>
+<script>
+/* The transform and the two plots. The 3D view below reads window.view. */
+(function () {
+  "use strict";
+  const { $, INK, IMAG } = UI, PI = Math.PI, NT = 121, L = 4;
+  const names = { real: ['real', INK], imag: ['imaginary', IMAG] };
+  let xs, at, re, im, top, a, frac = .25, xAt = .48, bad = false;
+
+  $('signal').innerHTML = Object.keys(FrFT.SIGNALS).map(k => '<option value="' + k + '">' + FrFT.SIGNALS[k].name + '</option>').join('') + '<option value="own">Your own formula</option>';
+
+  // the discrete eigenbasis u_m, sampled at spacing 1/sqrt(N) and reordered so x increases
+  const bases = {};
+  function basis(N) {
+    if (!bases[N]) { const h = DFTMath.hermiteLike(N); bases[N] = { k: h.orders, rows: h.U.map(u => Float64Array.from(u, (_, j) => u[(j + N / 2) % N])) }; }
+    return bases[N];
+  }
+
+  // sets xs and at(theta, R, I), which writes F_theta g on the grid xs
+  function transform() {
+    const key = $('signal').value, N = +$('engine').value, s = FrFT.SIGNALS[key];
+    let g, spec = null;
+    if (s) spec = s.spec(a);
+    else { try { g = FrFT.compileExpr($('expr').value); bad = false; } catch (e) { bad = true; } $('expr').style.borderColor = bad ? IMAG : ''; if (bad) return false; }
+    if (N) {
+      const b = basis(N), R = new Float64Array(N), I = new Float64Array(N);
+      xs = Float64Array.from({ length: N }, (_, j) => (j - N / 2) / Math.sqrt(N));
+      if (spec) FrFT.exact(spec, 0, xs, R, I); else xs.forEach((x, j) => { const v = g(x); R[j] = isFinite(v) ? v : 0; });
+      const dot = (u, v) => u.reduce((t, w, j) => t + w * v[j], 0), cr = b.rows.map(u => dot(u, R)), ci = b.rows.map(u => dot(u, I));
+      const p = new Float64Array(N), q = new Float64Array(N);
+      at = (t, R2, I2) => { FrFT.series(cr, b.k, b.rows, t, R2, I2); FrFT.series(ci, b.k, b.rows, t, p, q); for (let j = 0; j < N; j++) { R2[j] -= q[j]; I2[j] += p[j]; } };
+    } else {
+      xs = Float64Array.from({ length: 201 }, (_, j) => -L + 2 * L * j / 200);
+      if (spec) at = (t, R, I) => FrFT.exact(spec, t, xs, R, I);
+      else { const M = 200, c = FrFT.coefficients(g, M), rows = FrFT.hermiteRows(M, xs), k = rows.map((_, m) => m); at = (t, R, I) => FrFT.series(c, k, rows, t, R, I); }
+    }
+    return true;
+  }
+  function compute() {
+    if (!transform()) return;
+    const n = xs.length, R = new Float64Array(n), I = new Float64Array(n);
+    re = new Float32Array(NT * n); im = new Float32Array(NT * n); top = 1e-9;
+    for (let t = 0; t < NT; t++) { at(PI * t / (NT - 1), R, I); re.set(R, t * n); im.set(I, t * n); for (let j = 0; j < n; j++) top = Math.max(top, Math.hypot(R[j], I[j])); }
+    window.view = { xs, re, im, top, NT, mode: $('mode').value, theta: frac };
+    if (window.redraw) window.redraw();
+    draw();
+  }
+
+  let sX, sT;
+  function draw() {
+    const n = xs.length, j = Math.max(0, Math.min(n - 1, Math.round((xAt - xs[0]) / (xs[1] - xs[0])))), R = new Float64Array(n), I = new Float64Array(n), h = 1.08 * top;
+    at(PI * frac, R, I);
+    const ts = Float64Array.from({ length: NT }, (_, t) => t / (NT - 1)), A = ts.map((_, t) => re[t * n + j]), B = ts.map((_, t) => im[t * n + j]);
+    const whole = [-4, -3, -2, -1, 0, 1, 2, 3, 4].filter(v => Math.abs(v) < xs[n - 1] - .1);
+    const curves = (p, q) => [{ v: q, color: IMAG }, { v: p, color: INK }];
+    sX = UI.plot($('plotX'), { x: xs, y: [-h, h], ticks: whole.filter(v => xs[n - 1] < 4.5 || v % 2 === 0).map(v => [v, UI.num(v, 0)]), curves: curves(R, I), names: [names.real, names.imag] });
+    sT = UI.plot($('plotT'), { x: ts, y: [-h, h], ticks: [[0, '0'], [.25, 'π/4'], [.5, 'π/2'], [.75, '3π/4'], [1, 'π']], curves: curves(A, B) });
+    const mark = (s, node, u, p, q) => [[q, IMAG], [p, INK]].forEach(v => UI.svg(node, 'circle', { cx: s.X(u), cy: s.Y(v[0]), r: 5.5, fill: v[1], stroke: '#fff', 'stroke-width': 1.75 }));
+    mark(sX, $('plotX'), xs[j], R[j], I[j]); mark(sT, $('plotT'), frac, R[j], I[j]);
+    const th = UI.num(frac, 2) + 'π', x = UI.num(xs[j], 2);
+    $('capX').innerHTML = 'Slice at <i>θ</i> = ' + th; $('capT').innerHTML = 'Slice at <i>x</i> = ' + x;
+    const special = { 0: ', the signal itself', .5: ', the Fourier transform', 1: ', the reflected signal' }[frac] || '';
+    $('info').innerHTML = '<b><i>θ</i> = ' + th + '</b>' + special + '. At <b><i>x</i> = ' + x + '</b> the value is <b>' + UI.complex(R[j], I[j], 2) + '</b>.';
+    $('t').value = 1000 * frac; $('x').value = 1000 * (xs[j] - xs[0]) / (xs[n - 1] - xs[0]);
+    if (window.view) { window.view.theta = frac; window.view.j = j; if (window.reslice) window.reslice(R, I, A, B); }
+  }
+
+  function setSignal() {
+    const s = FrFT.SIGNALS[$('signal').value], p = $('par');
+    $('parBox').hidden = !s; $('exprBox').hidden = !!s;
+    if (s) { a = s.def; p.min = s.lo; p.max = s.hi; p.step = s.step || .01; p.value = a; $('parName').textContent = s.par; }
+    compute();
+  }
+  // the page can lag on slow machines, so recompute at most once per frame
+  let queued = false;
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; compute(); }); } };
+  $('signal').addEventListener('change', setSignal);
+  $('par').addEventListener('input', e => { a = +e.target.value; later(); });
+  $('expr').addEventListener('input', later);
+  $('engine').addEventListener('change', compute);
+  $('mode').addEventListener('change', compute);
+
+  const setT = v => { frac = Math.max(0, Math.min(1, v)); [0, .25, .5, .75, 1].forEach(s => { if (Math.abs(frac - s) < .006) frac = s; }); draw(); };
+  const setX = v => { xAt = Math.max(xs[0], Math.min(xs[xs.length - 1], v)); draw(); };
+  $('t').addEventListener('input', e => { play(false); setT(e.target.value / 1000); });
+  $('x').addEventListener('input', e => setX(xs[0] + (xs[xs.length - 1] - xs[0]) * e.target.value / 1000));
+  UI.drag($('plotX'), x => setX(sX.inv(x)));
+  UI.drag($('plotT'), x => { play(false); setT(sT.inv(x)); });
+
+  let playing = false, last = null, dir = 1;
+  function play(on) { if (on === playing) return; playing = on; last = null; $('play').textContent = on ? 'Pause' : 'Play'; if (on) requestAnimationFrame(tick); }
+  function tick(now) {
+    if (!playing) return;
+    frac += dir * (last == null ? 0 : Math.min(.05, (now - last) / 1000)) / 7; last = now;
+    if (frac >= 1) { frac = 1; dir = -1; } else if (frac <= 0) { frac = 0; dir = 1; }
+    draw(); requestAnimationFrame(tick);
+  }
+  $('play').addEventListener('click', () => play(!playing));
+
+  // key: color gives the phase
+  for (let k = 0, s = $('key'); k < 96; k++) {
+    const p = t => [52 + 28 * Math.cos(t), 52 - 28 * Math.sin(t)], u = 2 * PI * k / 96, w = 2 * PI * (k + 1.1) / 96;
+    UI.svg(s, 'path', { d: UI.path([p(u), p(w)]), stroke: UI.css(UI.phase((u + w) / 2)), 'stroke-width': 8, 'stroke-opacity': .85 });
+    if (k === 95) [['1', 92, 57], ['i', 52, 14], ['−1', 10, 57], ['−i', 52, 101]].forEach(t => UI.svg(s, 'text', { x: t[1], y: t[2], 'text-anchor': 'middle' }, t[0]));
+  }
+  window.redrawCuts = draw;
+  setSignal(); UI.start(draw);
+})();
+</script>
+<script type="module">
+/* The surface: x to the right, theta toward the viewer. */
+const fail = () => { document.getElementById('fail').hidden = false; };
+let THREE, OrbitControls, CSS2DRenderer, CSS2DObject, renderer;
+try {
+  THREE = await import('three');
+  ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+  ({ CSS2DRenderer, CSS2DObject } = await import('three/addons/renderers/CSS2DRenderer.js'));
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (e) { fail(); throw e; }
+
+const host = document.getElementById('fig'), WX = 8.5, WZ = 6.5, HH = 2.5;
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); host.prepend(renderer.domElement);
+const labels = new CSS2DRenderer(); Object.assign(labels.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' }); host.appendChild(labels.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#ffffff');
+const camera = new THREE.PerspectiveCamera(34, 1, .1, 100); camera.position.set(6.5, 6.6, 10.5);
+const orbit = new OrbitControls(camera, renderer.domElement); orbit.enableZoom = false; orbit.enablePan = false; orbit.maxPolarAngle = 1.75;
+scene.add(new THREE.AmbientLight(0xffffff, 2.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(4, 9, 3); scene.add(sun);
+
+const line = (color, opacity) => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color, transparent: true, opacity })); l.frustumCulled = false; return l; };
+const surface = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .9 }));
+const cutT = line(0x1d2a31, 1), cutX = line(0x1d2a31, .55), axes = new THREE.Group(); scene.add(surface, cutT, cutX, axes);
+
+const X = x => x / view.xs[view.xs.length - 1] * WX / 2, Z = f => WZ * (f - .5);
+const tall = () => view.mode === 'abs' ? HH : .5 * HH;          // signed heights go both ways
+const height = (a, b) => (view.mode === 'abs' ? Math.hypot(a, b) : view.mode === 're' ? a : b) / view.top * tall();
+const frame = () => { renderer.render(scene, camera); labels.render(scene, camera); };
+
+function text(t, x, y, z) { const d = document.createElement('div'); d.className = 'lab'; d.innerHTML = t; const o = new CSS2DObject(d); o.position.set(x, y, z); axes.add(o); }
+window.redraw = function () {
+  const { xs, re, im, NT, top } = view, n = xs.length, P = new Float32Array(3 * NT * n), C = new Float32Array(3 * NT * n), c = new THREE.Color();
+  for (let t = 0, k = 0; t < NT; t++) for (let j = 0; j < n; j++, k++) {
+    P[3 * k] = X(xs[j]); P[3 * k + 1] = height(re[k], im[k]); P[3 * k + 2] = Z(t / (NT - 1));
+    // phase color, faded where the value is near 0 and the phase means nothing
+    const m = Math.min(1, Math.hypot(re[k], im[k]) / (.3 * top)), v = UI.mix([238, 238, 236], UI.phase(Math.atan2(im[k], re[k])), .8 * m);
+    c.setRGB(v[0] / 255, v[1] / 255, v[2] / 255, THREE.SRGBColorSpace); C[3 * k] = c.r; C[3 * k + 1] = c.g; C[3 * k + 2] = c.b;
+  }
+  const F = [];
+  for (let t = 0; t < NT - 1; t++) for (let j = 0; j < n - 1; j++) { const a = t * n + j; F.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(F); g.computeVertexNormals();
+  surface.geometry.dispose(); surface.geometry = g;
+
+  orbit.target.y = view.mode === 'abs' ? .35 : -.6; orbit.update();
+  axes.traverse(o => { if (o.isCSS2DObject) o.element.remove(); }); axes.clear();
+  const y = view.mode === 'abs' ? 0 : -tall(), end = xs[n - 1], rule = (a, b) => { const l = line(0xb0bec5, .7); l.geometry.setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]); axes.add(l); };
+  for (let x = -Math.floor(end); x <= end; x += end > 4.5 ? 2 : 1) { rule([X(x), y, -WZ / 2], [X(x), y, WZ / 2]); if (Math.abs(x) < 4) text(UI.num(x, 0), X(x), y, WZ / 2 + .4); }
+  ['0', 'π/4', 'π/2', '3π/4', 'π'].forEach((s, k) => { rule([-WX / 2, y, Z(k / 4)], [WX / 2, y, Z(k / 4)]); text(s, WX / 2 + .45, y, Z(k / 4)); });
+  text('<i>x</i>', X(-end) + .2, y, WZ / 2 + .5); text('<i>θ</i>', WX / 2 + 1, y, Z(.375));
+};
+window.reslice = function (R, I, A, B) {
+  const { xs, j, theta, NT } = view, e = .015;
+  cutT.geometry.dispose(); cutT.geometry = new THREE.BufferGeometry().setFromPoints(Array.from(xs, (x, k) => new THREE.Vector3(X(x), height(R[k], I[k]) + e, Z(theta))));
+  cutX.geometry.dispose(); cutX.geometry = new THREE.BufferGeometry().setFromPoints(Array.from(A, (a, t) => new THREE.Vector3(X(xs[j]), height(a, B[t]) + e, Z(t / (NT - 1)))));
+  frame();
+};
+function size() {
+  const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); labels.setSize(w, h);
+  camera.aspect = w / h; camera.fov = w < 560 ? 46 : 34; camera.updateProjectionMatrix(); frame();
+}
+orbit.target.set(0, .35, 0); orbit.addEventListener('change', frame); orbit.update();
+redraw(); new ResizeObserver(size).observe(host);
+redrawCuts();
+</script>
+</body>
+</html>

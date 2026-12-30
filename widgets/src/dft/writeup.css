@@ -1,0 +1,26 @@
+/* Write-ups of the DFT widget pages. The colors match UI.COLOR in dft-ui.js, so an
+   eigenvalue has the same color in the prose as in the widget: 1, -1, i, -i. */
+.ev-p1 { color: #0000b3; font-weight: bold; }
+.ev-m1 { color: #cc6600; font-weight: bold; }
+.ev-pi { color: #007a5e; font-weight: bold; }
+.ev-mi { color: #8a2a8a; font-weight: bold; }
+
+.dft-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 1.5rem;
+  margin-top: 1.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-divider);
+}
+
+/* Wide formulas scroll inside their box on a phone instead of running past it */
+@media (max-width: 700px) {
+  .latex-body mjx-container[display="true"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 0;
+  }
+}

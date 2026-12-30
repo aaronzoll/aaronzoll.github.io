@@ -1,0 +1,31 @@
+/* Rules shared by the DFT widgets, on top of widget-theme.css. The serif stack
+   matches $garamond in assets/css/main.scss, as in the sofa widget. */
+:root { --serif: Garamond, serif; color-scheme: light; }
+body { font-size: 18px; line-height: 1.4; }
+sub, sup { line-height: 0; font-size: .75em; }
+
+.w-bar { gap: 10px 24px; font-size: 1rem; padding-bottom: 14px; }
+.w-label { font-size: 1rem; letter-spacing: 0; }
+.w-bar input[type=range] { width: 130px; }
+select, .w-bar input[type=text] {
+  font: 1rem var(--serif); color: var(--ink); background: var(--field-bg);
+  border: 1px solid var(--ink-faint); border-radius: 4px; padding: 4px 8px; max-width: 100%;
+}
+select:focus-visible, svg:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.w-figure { background: #fff; display: block; width: 100%; }
+svg { user-select: none; -webkit-user-select: none; }
+svg text { font-family: var(--serif); font-size: 16px; fill: var(--ink-mute); }
+svg .name { font-weight: bold; }
+svg .grid { stroke: var(--ink-faint); stroke-opacity: .45; }
+
+.readout { display: flex; align-items: center; gap: 1rem; padding: 14px 0 10px; }
+.readout p { flex: 1; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+.readout button { font-size: 1rem; min-width: 5.5rem; }
+
+.slider { display: block; width: 100%; margin: 8px 0 4px; }
+.cap { text-align: center; padding: 0 0 4px; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+@media (max-width: 700px) { svg { user-select: none; -webkit-user-select: none; }
+svg text { font-size: 14px; } .readout { min-height: 4.4em; } }

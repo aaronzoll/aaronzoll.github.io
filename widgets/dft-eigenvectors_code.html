@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eigenvectors of the DFT</title>
+<link rel="stylesheet" href="/assets/css/themes/widget-theme.css">
+<link rel="stylesheet" href="/widgets/src/dft/dft.css">
+<style>
+#vec { height: 320px; }
+#basis { display: block; width: 100%; height: 190px; image-rendering: pixelated; cursor: pointer; touch-action: pan-y; }
+.stack { position: relative; }
+#mark { position: absolute; top: 0; bottom: 0; border: 2px solid var(--ink); pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="w-plate">
+  <div class="w-bar">
+    <label class="w-group"><span class="w-label">Size</span>
+      <select id="N"><option>8</option><option>11</option><option>16</option><option selected>32</option><option>33</option><option>64</option></select></label>
+    <label class="w-group"><span class="w-label">Basis</span>
+      <select id="kind"><option value="v">Sampled Hermite functions</option><option value="u">Orthonormal</option></select></label>
+  </div>
+  <svg id="vec" class="w-figure" role="img" aria-label="The selected eigenvector"></svg>
+  <div class="readout"><p id="info" aria-live="polite"></p></div>
+  <div class="stack"><canvas id="basis" class="w-figure" aria-hidden="true"></canvas><div id="mark"></div></div>
+  <input id="m" class="slider" type="range" min="0" value="3" aria-label="Eigenvector number m">
+</div>
+<script src="/widgets/src/dft/dft-math.js"></script>
+<script src="/widgets/src/dft/dft-ui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const { $, COLOR, LAM } = UI, M = DFTMath, cache = {};
+  let N, B, k = 3;                                // column k of the basis B
+
+  function load() {
+    N = +$('N').value;
+    const kind = $('kind').value, id = kind + N;
+    if (!cache[id]) {
+      const h = M.hermiteLike(N), cols = kind === 'u' ? h.U : M.sampledHermite(N, h.orders).map(v => { const s = M.norm(v); return v.map(x => x / s); });
+      cache[id] = { cols, orders: h.orders, kind };
+    }
+    B = cache[id]; k = Math.min(k, N - 1);
+    $('m').max = N - 1; $('m').value = k;
+    let top = 0; B.cols.forEach(c => c.forEach(x => { top = Math.max(top, Math.abs(x)); }));
+    const base = B.orders.map(m => UI.rgb(COLOR[M.ORDER_TO_EIG[m % 4]])), h = Math.floor(N / 2);
+    UI.pixels($('basis'), N, N, (r, c) => UI.mix([255, 255, 255], base[c], Math.sqrt(Math.abs(B.cols[c][(r - h + N) % N]) / top)));
+  }
+
+  function draw() {
+    const m = B.orders[k], e = M.ORDER_TO_EIG[m % 4], v = B.cols[k], h = Math.floor(N / 2);
+    const xs = Array.from({ length: N }, (_, j) => j - h), y = xs.map(n => v[(n + N) % N]);
+    const top = 1.08 * Math.max(...y.map(Math.abs)), curves = [{ v: y, color: COLOR[e], stems: true }];
+    if (B.kind === 'v') {                         // the periodized Hermite function being sampled
+      const fx = Array.from({ length: 401 }, (_, j) => -h + (N - 1) * j / 400), s = Math.sqrt(2 * Math.PI / N), sum = new Float64Array(401);
+      for (let p = -3; p <= 3; p++) M.hermiteFns(m, fx.map(t => s * (t - p * N)))[m].forEach((q, j) => { sum[j] += q; });
+      const raw = M.norm(M.sampledHermite(N, [m])[0]);
+      curves.unshift({ x: fx, v: sum.map(q => q / raw), color: '#b0bec5', width: 1.5 });
+    }
+    const step = N > 40 ? 16 : N > 20 ? 8 : N > 12 ? 4 : 2, ticks = xs.filter(n => n % step === 0 && Math.abs(n) < h).map(n => [n, UI.num(n, 0)]);
+    UI.plot($('vec'), { x: xs, y: [-top, top], ticks, curves });
+    const name = '<i>' + B.kind + '</i><sub>' + m + '</sub>', pre = ['', '−', '<i>i</i> ', '−<i>i</i> '][e];
+    $('info').innerHTML = 'Eigenvector ' + m + ' satisfies <b style="color:' + COLOR[e] + '"><i>F</i> ' + name + ' = ' + pre + name + '</b>.';
+    const mk = $('mark'); mk.style.left = 100 * k / N + '%'; mk.style.width = 100 / N + '%'; mk.style.borderColor = COLOR[e];
+  }
+  const set = j => { k = Math.max(0, Math.min(N - 1, j)); $('m').value = k; draw(); };
+  $('m').addEventListener('input', e => set(+e.target.value));
+  UI.drag($('basis'), (x, y, first, r) => set(Math.floor(x / r.width * N)));
+  ['N', 'kind'].forEach(id => $(id).addEventListener('change', () => { load(); draw(); }));
+  load(); UI.start(draw);
+})();
+</script>
+</body>
+</html>

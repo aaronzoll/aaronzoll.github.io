@@ -80,6 +80,8 @@ Use its class API so themes stay swappable: `.w-plate` (container), `.w-bar` / `
 
 `widgets/polytope_code.html` predates the shared file and still inlines the same palette; new widgets should link the stylesheet rather than copy it. The optimal-couch widget and its gallery thumbnail (`assets/js/couch-preview.js`) share their math through `widgets/src/couch/sofa-math.js`.
 
+**DFT collection:** `widgets/dft.md` (permalink `/widgets/dft/`, unlisted) is a card grid of eight widgets (`dft-*`, `dft2d*`, `fractional-*`) that share `widgets/src/dft/`: math in `dft-math.js` and `frft-math.js`, drawing in `dft-ui.js`, app styles in `dft.css`, and write-up styles in `writeup.css`. The eigenvalue colors in `writeup.css` must match `UI.COLOR` in `dft-ui.js`.
+
 ### Puzzles
 
 Problem sets with embedded apps and hidden solutions live under `/puzzles/`:

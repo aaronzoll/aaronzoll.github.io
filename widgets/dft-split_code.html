@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splitting a signal into DFT eigenvectors</title>
+<link rel="stylesheet" href="/assets/css/themes/widget-theme.css">
+<link rel="stylesheet" href="/widgets/src/dft/dft.css">
+<style>
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.pair svg { height: 215px; }
+.four svg { height: 165px; cursor: pointer; }
+#x { cursor: crosshair; touch-action: none; }
+@media (max-width: 700px) {
+  .pair { grid-template-columns: minmax(0, 1fr); } .pair svg { height: 160px; }
+  .four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .four svg { height: 125px; }
+}
+</style>
+</head>
+<body>
+<div class="w-plate">
+  <div class="w-bar">
+    <label class="w-group"><span class="w-label">Signal</span>
+      <select id="signal">
+        <option value="rect">Rect</option><option value="shift">Shifted rect</option><option value="bump">Shifted Gaussian</option>
+        <option value="delta">Delta</option><option value="ramp">Ramp</option><option value="cosine">Cosine</option><option value="noise">Noise</option>
+        <option value="own" hidden>Your own</option>
+      </select></label>
+  </div>
+  <div class="pair">
+    <div><div class="cap"><i>x</i></div><svg id="x" class="w-figure" role="img" aria-label="The signal x. Drag to draw."></svg></div>
+    <div><div class="cap"><i>F x</i></div><svg id="X" class="w-figure" role="img" aria-label="The DFT of x"></svg></div>
+  </div>
+  <div class="readout"><p id="info" aria-live="polite"></p></div>
+  <div class="four" id="parts"></div>
+</div>
+<script src="/widgets/src/dft/dft-math.js"></script>
+<script src="/widgets/src/dft/dft-ui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const { $, COLOR, LAM, INK, IMAG } = UI, M = DFTMath, N = 64, H = N / 2;
+  const xs = Array.from({ length: N }, (_, j) => j - H), at = n => (n + N) % N, centered = v => xs.map(n => v[at(n)]);
+  const ticks = [-24, -16, -8, 0, 8, 16, 24].map(n => [n, UI.num(n, 0)]);
+  const SIGNALS = {
+    rect: n => +(Math.abs(n) <= 6), shift: n => +(n >= 4 && n <= 16), bump: n => Math.exp(-Math.PI * (n - 10) * (n - 10) / N),
+    delta: n => +(n === 5), ramp: n => n / H, cosine: n => Math.cos(2 * Math.PI * 5 * n / N),
+    noise: () => 2 * Math.random() - 1
+  };
+  let x, scale, parts;
+
+  $('parts').innerHTML = COLOR.map((c, k) => '<div><div class="cap" style="color:' + c + '"></div><svg class="w-figure" tabindex="0" role="button" aria-label="Use the part with eigenvalue ' + UI.NAME[k] + ' as x"></svg></div>').join('');
+  const boxes = [...$('parts').children];
+
+  function load(name) { x = new Float64Array(N); xs.forEach(n => { x[at(n)] = SIGNALS[name](n); }); }
+  function draw() {
+    const top = Math.max(1, ...x.map(Math.abs)) * 1.1, energy = M.norm(x) ** 2 || 1;
+    scale = UI.plot($('x'), { x: xs, y: [-top, top], ticks, curves: [{ v: centered(x), color: INK, stems: true }] });
+    const [re, im] = M.dft(x, new Float64Array(N)), t = 1.1 * Math.max(1, ...re.map(Math.abs), ...im.map(Math.abs));
+    UI.plot($('X'), { x: xs, y: [-t, t], ticks, curves: [{ v: centered(im), color: IMAG, stems: true }, { v: centered(re), color: INK, stems: true }], names: [['real', INK], ['imaginary', IMAG]] });
+    parts = M.decompose(x, new Float64Array(N)).map(p => p[0]);      // real, because x is real
+    const s = 1.1 * Math.max(.05, ...parts.map(p => Math.max(...p.map(Math.abs)))), share = parts.map(p => M.norm(p) ** 2 / energy);
+    boxes.forEach((b, k) => {
+      b.firstChild.innerHTML = '<i>λ</i> = ' + LAM[k];
+      UI.plot(b.lastChild, { x: xs, y: [-s, s], curves: [{ v: centered(parts[k]), color: COLOR[k], stems: true }] });
+    });
+    const only = share.findIndex(v => v > 1 - 1e-9);
+    $('info').innerHTML = only >= 0 ? 'This is an eigenvector: <b style="color:' + COLOR[only] + '"><i>F x</i> = ' + ['', '−', '<i>i</i> ', '−<i>i</i> '][only] + '<i>x</i></b>.'
+      : 'The signal <i>x</i> is the sum of these four eigenvectors. Drag on <i>x</i> to draw, or click an eigenvector to use it as <i>x</i>.';
+  }
+
+  function own() { $('signal').value = 'own'; }
+  let prev = null;
+  UI.drag($('x'), (px, py, first) => {
+    const n = Math.max(-H, Math.min(H - 1, Math.round(scale.inv(px)))), v = scale.invY(py), from = first || !prev ? [n, v] : prev;
+    const lim = Math.max(1, ...x.map(Math.abs)), y = Math.max(-lim, Math.min(lim, v)), d = Math.abs(n - from[0]);
+    for (let j = 0; j <= d; j++) x[at(d ? from[0] + (n - from[0]) * j / d : n)] = d ? from[1] + (y - from[1]) * j / d : y;
+    prev = [n, y]; own(); draw();
+  });
+  boxes.forEach((b, k) => {
+    const use = () => { x = parts[k].slice(); const m = Math.max(...x.map(Math.abs)); if (m > 1e-9) { x = x.map(v => v / m); own(); draw(); } };
+    b.lastChild.addEventListener('click', use);
+    b.lastChild.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); use(); } });
+  });
+  $('signal').addEventListener('change', e => { load(e.target.value); draw(); });
+  load('shift'); $('signal').value = 'shift'; UI.start(draw);
+})();
+</script>
+</body>
+</html>

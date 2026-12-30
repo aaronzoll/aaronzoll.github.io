@@ -162,5 +162,16 @@ custom_js: |
     </a>
   </div>
 
+  <div class="bubble demo-bubble">
+    <div class="demo-title">The Discrete Fourier Transform</div>
+    <a href="/widgets/dft/">
+      <div class="demo-picture">
+        <img src="/widgets/images/dft-eigenvectors_img.png" alt="The Discrete Fourier Transform">
+        <div class="demo-overlay">
+          <p>Which signals are their own Fourier transform, up to a constant? Eight widgets on the eigenvectors of the DFT, its fractional powers, and images that transform into themselves.</p>
+        </div>
+      </div>
+    </a>
+  </div>
 
 </div>

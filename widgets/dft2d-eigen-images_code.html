@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eigen-images of the 2D DFT</title>
+<link rel="stylesheet" href="/assets/css/themes/widget-theme.css">
+<link rel="stylesheet" href="/widgets/src/dft/dft.css">
+<style>
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 460px)); gap: 40px; justify-content: center; }
+canvas { display: block; width: 100%; aspect-ratio: 1; }
+#grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-content: start; }
+#grid button { padding: 0; border: 2px solid transparent; border-radius: 4px; background: #fff; box-shadow: none; overflow: hidden; }
+#grid button[aria-pressed="true"] { border-color: var(--ink); }
+.readout p { text-align: center; }
+@media (max-width: 700px) { .pair { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+</style>
+</head>
+<body>
+<div class="w-plate">
+  <div class="w-bar">
+    <label class="w-group"><span class="w-label">Family</span>
+      <select id="family"><option value="hermite">Hermite products</option><option value="laguerre">Rings and petals</option><option value="dots">Dots and stripes</option></select></label>
+  </div>
+  <div class="pair">
+    <canvas id="big" class="w-figure" role="img" aria-label="The selected eigen-image"></canvas>
+    <div id="grid"></div>
+  </div>
+  <div class="readout"><p id="info" aria-live="polite"></p></div>
+</div>
+<script src="/widgets/src/dft/dft-math.js"></script>
+<script src="/widgets/src/dft/dft-ui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const { $, COLOR, LAM } = UI, N = 40, H = N / 2, S = N * N, NEG = UI.rgb('#37474f');
+  const order = k => DFTMath.ORDER_TO_EIG[k % 4];
+  const xs = Array.from({ length: N }, (_, j) => j - H);          // row and column 0 at the center
+
+  /* ---- each family: rows x 6 choices, with image(a, b), eigenvalue and description ---- */
+  const v = DFTMath.sampledHermite(N, [0, 1, 2, 3, 4, 5]);
+  function laguerre(p, l, t) {
+    let a = 1, b = 1 + l - t; if (!p) return a;
+    for (let k = 1; k < p; k++) [a, b] = [b, ((2 * k + 1 + l - t) * b - (k + l) * a) / (k + 1)];
+    return b;
+  }
+  const DOTS = [[0, 4], [3, 3], [6, 0], [2, 7], [5, 9], [10, 3]];
+  const FAMILY = {
+    hermite: {
+      rows: 6, eig: (m, n) => order(m + n), at: (m, n) => (r, c) => v[m][(r + N) % N] * v[n][(c + N) % N],
+      say: (m, n) => '<i>v</i><sub>' + m + '</sub><i>v</i><sub>' + n + '</sub><sup>T</sup>'
+    },
+    laguerre: {
+      rows: 6, eig: (p, l) => order(2 * p + l), say: (p, l) => 'The ' + (l ? '' : 'round ') + 'image' + (l || p ? ' with ' : '') + [l ? 2 * l + ' petals' : '', p ? p + ' white ring' + (p > 1 ? 's' : '') : ''].filter(Boolean).join(' and '),
+      at: (p, l) => (r, c) => {                                    // periodized samples at spacing 1/sqrt(N)
+        let s = 0;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const X = (c + a * N) / Math.sqrt(N), Y = (r + b * N) / Math.sqrt(N), t = 2 * Math.PI * (X * X + Y * Y);
+          if (t < 160) s += laguerre(p, l, t) * Math.pow(t, l / 2) * Math.exp(-t / 2) * Math.cos(l * Math.atan2(Y, X));
+        }
+        return s;
+      }
+    },
+    dots: {
+      rows: 4, clip: 5 / N, eig: k => k, say: k => 'Two dots plus ' + (k < 2 ? 'a cosine' : 'a sine') + ' stripe',
+      at: (k, j) => (r, c) => {
+        const [a, b] = DOTS[j], t = 2 * Math.PI * (a * r + b * c) / N, plus = r === a && c === b, minus = r === -a && c === -b;
+        return k < 2 ? (plus + minus) + (k ? -1 : 1) * 2 / N * Math.cos(t) : (plus - minus) + (k === 2 ? -1 : 1) * 2 / N * Math.sin(t);
+      }
+    }
+  };
+
+  function paint(canvas, im, k, clip) {
+    let top = clip || 0; if (!clip) im.forEach(z => { top = Math.max(top, Math.abs(z)); });
+    const base = UI.rgb(COLOR[k]);
+    UI.pixels(canvas, N, N, (r, c) => { const z = im[r * N + c] / top; return UI.mix([255, 255, 255], z > 0 ? base : NEG, Math.min(1, Math.abs(z))); });
+  }
+  let images = {};
+  function select(a, b) {
+    const f = FAMILY[$('family').value], k = f.eig(a, b);
+    [...$('grid').children].forEach((e, j) => e.setAttribute('aria-pressed', j === 6 * a + b));
+    paint($('big'), images[a + ',' + b], k, f.clip);
+    $('info').innerHTML = f.say(a, b) + ' has eigenvalue <b style="color:' + COLOR[k] + '">' + LAM[k] + '</b>.';
+  }
+  function load(a0, b0) {
+    const f = FAMILY[$('family').value]; $('grid').textContent = ''; images = {};
+    for (let a = 0; a < f.rows; a++) for (let b = 0; b < 6; b++) {
+      const g = f.at(a, b), im = new Float64Array(S); xs.forEach((r, p) => xs.forEach((c, q) => { im[p * N + q] = g(r, c); }));
+      images[a + ',' + b] = im;
+      const e = document.createElement('button'), cv = document.createElement('canvas');
+      e.type = 'button'; e.setAttribute('aria-label', 'Eigenvalue ' + UI.NAME[f.eig(a, b)] + ', row ' + a + ', column ' + b); e.appendChild(cv); $('grid').appendChild(e);
+      paint(cv, im, f.eig(a, b), f.clip); e.addEventListener('click', () => select(a, b));
+    }
+    select(a0, b0);
+  }
+  $('family').addEventListener('change', () => load(1, 2));
+  load(2, 3); UI.start(() => {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The DFT matrix and its powers</title>
+<link rel="stylesheet" href="/assets/css/themes/widget-theme.css">
+<link rel="stylesheet" href="/widgets/src/dft/dft.css">
+<style>
+#fig { display: flex; justify-content: center; align-items: center; gap: 34px; padding: 20px; }
+#mat { width: min(440px, 100%); aspect-ratio: 1; image-rendering: pixelated; cursor: crosshair; min-width: 0; }
+#key { width: 130px; height: 130px; flex: none; }
+@media (max-width: 700px) { #fig { flex-direction: column; gap: 14px; } }
+</style>
+</head>
+<body>
+<div class="w-plate">
+  <div class="w-bar">
+    <label class="w-group"><span class="w-label">Matrix</span>
+      <select id="which">
+        <option value="F1">F</option><option value="F2">F²</option><option value="F3">F³</option><option value="F4">F⁴</option>
+        <option value="G0">Projection for eigenvalue 1</option><option value="G1">Projection for eigenvalue −1</option>
+        <option value="G2">Projection for eigenvalue i</option><option value="G3">Projection for eigenvalue −i</option>
+        <option value="U">F in its orthonormal eigenbasis</option>
+      </select></label>
+  </div>
+  <div id="fig" class="w-figure"><canvas id="mat" role="img" aria-label="The matrix, colored by the phase of each entry"></canvas><svg id="key" aria-hidden="true"></svg></div>
+  <div class="readout"><p id="info" aria-live="polite"></p></div>
+  <input id="N" class="slider" type="range" min="2" max="64" value="16" aria-label="Size N">
+</div>
+<script src="/widgets/src/dft/dft-math.js"></script>
+<script src="/widgets/src/dft/dft-ui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const { $, LAM } = UI, M = DFTMath;
+  let N = 16, re, im;
+
+  function build() {
+    const w = $('which').value, col = [];
+    const h = w === 'U' ? M.hermiteLike(N) : null;
+    for (let c = 0; c < N; c++) {
+      let a = new Float64Array(N), b = new Float64Array(N); a[c] = 1;
+      if (w[0] === 'F') for (let p = 0; p < +w[1]; p++) [a, b] = M.dft(a, b);
+      else if (w[0] === 'G') [a, b] = M.decompose(a, b)[+w[1]];
+      else {
+        const [p, q] = M.dft(h.U[c], b), dot = (u, v) => u.reduce((s, x, j) => s + x * v[j], 0);
+        [a, b] = [h.U.map(u => dot(u, p)), h.U.map(u => dot(u, q))];
+      }
+      col.push([a, b]);
+    }
+    re = (r, c) => col[c][0][r]; im = (r, c) => col[c][1][r];
+    let top = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) top = Math.max(top, Math.hypot(re(r, c), im(r, c)));
+    UI.pixels($('mat'), N, N, (r, c) => {
+      const m = Math.hypot(re(r, c), im(r, c)) / top;
+      return m < 1e-9 ? [255, 255, 255] : UI.mix([255, 255, 255], UI.phase(Math.atan2(im(r, c), re(r, c))), .85 * m);
+    });
+    say();
+  }
+  function say() {
+    const w = $('which').value, d = M.multiplicities(N);
+    $('info').innerHTML = '<b><i>N</i> = ' + N + '</b>. ' + (w[0] === 'G' ? 'This projection has rank <b>' + d[+w[1]] + '</b>.' : {
+      F1: 'Every entry of <i>F</i> has magnitude 1/√<i>N</i>.', F2: '<i>F</i><sup>2</sup> sends index <i>n</i> to −<i>n</i> mod <i>N</i>.',
+      F3: '<i>F</i><sup>3</sup> is the inverse of <i>F</i>.', F4: '<i>F</i><sup>4</sup> is the identity.', U: 'The diagonal holds the eigenvalues.' }[w]);
+  }
+  // key: color gives the phase
+  (function () {
+    const s = $('key'), n = 96;
+    for (let k = 0; k < n; k++) {
+      const a = 2 * Math.PI * k / n, b = 2 * Math.PI * (k + 1.1) / n, p = t => [65 + 38 * Math.cos(t), 65 - 38 * Math.sin(t)];
+      UI.svg(s, 'path', { d: UI.path([p(a), p(b)]), stroke: UI.css(UI.phase((a + b) / 2)), 'stroke-width': 11, 'stroke-opacity': .85 });
+    }
+    [['1', 118, 70], ['i', 65, 14], ['−1', 11, 70], ['−i', 65, 127]].forEach(t => UI.svg(s, 'text', { x: t[1], y: t[2], 'text-anchor': 'middle' }, t[0]));
+  })();
+  const over = e => {
+    const r = $('mat').getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * N), j = Math.floor((e.clientY - r.top) / r.height * N);
+    if (c >= 0 && j >= 0 && c < N && j < N) $('info').innerHTML = 'Row ' + j + ', column ' + c + ': <b>' + UI.complex(re(j, c), im(j, c)) + '</b>';
+  };
+  $('mat').addEventListener('pointermove', over); $('mat').addEventListener('pointerdown', over); $('mat').addEventListener('pointerleave', say);
+  $('N').addEventListener('input', e => { N = +e.target.value; build(); });
+  $('which').addEventListener('change', build);
+  build(); UI.start(() => {});
+})();
+</script>
+</body>
+</html>
